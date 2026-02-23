@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Game 108</title>
+    <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root{
+            --c-bg:#0e0e12;--c-surface:#16161d;--c-border:#2a2a38;
+            --c-felt:#0a2218;--c-felt2:#0d2c1f;
+            --c-gold:#e8b84b;--c-gold2:#c49a2a;
+            --c-red:#e53935;--c-red2:#ff6b6b;--c-green:#43a047;
+            --c-text:#e8e4d8;--c-muted:#6b6880;--c-card:#f9f4e8;
+            --r-card:10px;
+            --shadow-card:0 8px 32px rgba(0,0,0,.55);
+            --shadow-hover:0 20px 48px rgba(0,0,0,.7);
+            /* Karta o'lchami — CSS variable, media query da o'zgaradi */
+            --card-w:68px; --card-h:104px;
+            --card-fs:2rem; --card-corner:.72rem;
+        }
+        @media(max-width:400px){
+            :root{--card-w:52px;--card-h:80px;--card-fs:1.5rem;--card-corner:.6rem;}
+        }
+        @media(min-width:401px) and (max-width:600px){
+            :root{--card-w:58px;--card-h:90px;--card-fs:1.7rem;--card-corner:.65rem;}
+        }
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        html{height:100%;-webkit-tap-highlight-color:transparent;}
+        body{font-family:'DM Sans',sans-serif;background:var(--c-bg);color:var(--c-text);
+            height:100%;overflow:hidden;touch-action:manipulation;}
+
+        .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+            transition:opacity .3s,transform .3s;}
+        .screen.hidden{opacity:0;pointer-events:none;transform:scale(.97);}
+
+        /* ══ LOBBY ══ */
+        #s-lobby{background:radial-gradient(ellipse 80% 60% at 50% 20%,#1a3020,var(--c-bg) 70%);
+            flex-direction:column;gap:1.5rem;overflow-y:auto;padding:1rem;}
+        .logo{text-align:center;flex-shrink:0;}
+        .logo-suits{font-size:1.3rem;letter-spacing:.4rem;color:var(--c-gold);opacity:.5;margin-bottom:.4rem;}
+        .logo-title{font-family:'Unbounded',sans-serif;font-size:clamp(2rem,10vw,4.5rem);font-weight:900;
+            background:linear-gradient(135deg,#f5d078,#e8b84b,#c49a2a);
+            -webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1;}
+        .logo-sub{font-size:.75rem;letter-spacing:.25em;text-transform:uppercase;color:var(--c-muted);margin-top:.3rem;}
+        .lobby-card{background:var(--c-surface);border:1px solid var(--c-border);border-radius:14px;
+            padding:1.5rem;width:min(340px,100%);box-shadow:0 24px 60px rgba(0,0,0,.5);}
+        .lobby-card h2{font-family:'Unbounded',sans-serif;font-size:.9rem;color:var(--c-gold);
+            margin-bottom:1.2rem;letter-spacing:.05em;}
+        .field{display:flex;flex-direction:column;gap:.35rem;margin-bottom:.9rem;}
+        .field label{font-size:.75rem;color:var(--c-muted);letter-spacing:.05em;text-transform:uppercase;}
+        .field input{background:#0e0e14;border:1px solid var(--c-border);border-radius:8px;
+            color:var(--c-text);font-family:'DM Sans',sans-serif;font-size:1rem;padding:.65rem .9rem;
+            outline:none;transition:border-color .2s,box-shadow .2s;-webkit-appearance:none;}
+        .field input:focus{border-color:var(--c-gold2);box-shadow:0 0 0 3px rgba(232,184,75,.12);}
+        .field input::placeholder{color:var(--c-muted);}
+        .btn{width:100%;padding:.75rem;border:none;border-radius:8px;
+            font-family:'Unbounded',sans-serif;font-size:.75rem;font-weight:700;
+            letter-spacing:.05em;text-transform:uppercase;cursor:pointer;transition:all .2s;}
+        .btn-gold{background:linear-gradient(135deg,#c49a2a,#e8b84b,#c49a2a);background-size:200%;
+            color:#1a0e00;box-shadow:0 4px 16px rgba(232,184,75,.3);margin-bottom:.5rem;}
+        .btn-gold:active{transform:scale(.97);}
+        .btn-outline{background:transparent;border:1px solid var(--c-border);
+            color:var(--c-muted);font-family:'DM Sans',sans-serif;font-size:.82rem;}
+        .lobby-players{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--c-border);}
+        .lobby-players h3{font-size:.72rem;color:var(--c-muted);letter-spacing:.1em;
+            text-transform:uppercase;margin-bottom:.7rem;}
+        .lp-list{display:flex;flex-direction:column;gap:.35rem;min-height:32px;}
+        .lp-item{display:flex;align-items:center;gap:.5rem;background:rgba(255,255,255,.03);
+            border-radius:6px;padding:.38rem .7rem;font-size:.88rem;}
+        .lp-dot{width:7px;height:7px;border-radius:50%;background:var(--c-green);flex-shrink:0;}
+        .lp-empty{font-size:.78rem;color:var(--c-muted);font-style:italic;}
+
+        /* ══ GAME ══ */
+        #s-game{flex-direction:column;
+            background:radial-gradient(ellipse 120% 100% at 50% 50%,var(--c-felt2),var(--c-felt) 50%,#060f09);
+            overflow:hidden;}
+
+        /* Header */
+        .g-header{display:flex;align-items:center;justify-content:space-between;
+            padding:.5rem 1rem;background:rgba(0,0,0,.45);
+            border-bottom:1px solid rgba(255,255,255,.05);flex-shrink:0;z-index:10;}
+        .g-logo{font-family:'Unbounded',sans-serif;font-size:.9rem;font-weight:900;color:var(--c-gold);}
+        .g-chips{display:flex;gap:1rem;}
+        .g-chip{display:flex;flex-direction:column;align-items:center;}
+        .g-chip .lbl{font-size:.55rem;letter-spacing:.12em;text-transform:uppercase;color:var(--c-muted);}
+        .g-chip .val{font-family:'Unbounded',sans-serif;font-size:.82rem;color:var(--c-gold);}
+        .ws-badge{display:flex;align-items:center;gap:.35rem;font-size:.7rem;color:var(--c-muted);}
+        .ws-led{width:6px;height:6px;border-radius:50%;background:#444;transition:background .3s;flex-shrink:0;}
+        .ws-led.on{background:var(--c-green);box-shadow:0 0 5px var(--c-green);}
+        .ws-led.err{background:var(--c-red);}
+
+        /* Table layout */
+        .g-table{flex:1;display:flex;flex-direction:column;padding:.6rem .6rem 0;gap:.5rem;overflow:hidden;min-height:0;}
+
+        /* Opponents */
+        .opponents{display:flex;justify-content:center;gap:.8rem;flex-wrap:wrap;flex-shrink:0;}
+        .opp{display:flex;flex-direction:column;align-items:center;gap:.25rem;opacity:.4;transition:opacity .4s;}
+        .opp.active{opacity:1;}
+        .opp-avatar{width:38px;height:38px;border-radius:50%;
+            background:linear-gradient(135deg,#1a1620,#2a2230);border:2px solid var(--c-border);
+            display:flex;align-items:center;justify-content:center;font-size:1rem;
+            transition:border-color .3s,box-shadow .3s;}
+        .opp.active .opp-avatar{border-color:var(--c-gold);box-shadow:0 0 0 2px rgba(232,184,75,.2);}
+        .opp-name{font-size:.65rem;color:var(--c-muted);max-width:70px;text-align:center;
+            overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+        .opp.active .opp-name{color:var(--c-gold);}
+        .opp-hand{display:flex;flex-wrap:wrap;justify-content:center;max-width:100px;}
+        .mini-card{width:14px;height:22px;border-radius:2px;
+            background:linear-gradient(135deg,#1e3a9a,#2a50cc);
+            border:1px solid rgba(255,255,255,.1);margin-left:-4px;
+            box-shadow:1px 1px 3px rgba(0,0,0,.4);}
+        .mini-card:first-child{margin-left:0;}
+        .opp-score{font-size:.62rem;color:var(--c-muted);}
+
+        /* Center */
+        .center{display:flex;align-items:center;justify-content:center;gap:clamp(1.5rem,6vw,3rem);
+            flex:1;min-height:0;}
+        .deck-wrap{position:relative;cursor:pointer;flex-shrink:0;}
+        .deck-wrap.disabled{pointer-events:none;opacity:.35;filter:grayscale(.5);}
+        .deck-shadow{position:absolute;width:62px;height:94px;border-radius:var(--r-card);
+            background:linear-gradient(135deg,#1a3a8a,#2040a0);top:-3px;left:-3px;
+            border:1px solid rgba(255,255,255,.08);}
+        .deck-shadow:nth-child(2){top:-1px;left:-1px;}
+        .deck-face{position:relative;z-index:2;width:62px;height:94px;border-radius:var(--r-card);
+            background:linear-gradient(145deg,#1e40a8,#2a5acc);
+            border:1px solid rgba(255,255,255,.15);
+            display:flex;align-items:center;justify-content:center;
+            box-shadow:var(--shadow-card);transition:transform .2s,box-shadow .2s;}
+        .deck-wrap:active .deck-face{transform:scale(.95);}
+        .deck-pattern{width:44px;height:72px;border-radius:4px;
+            border:1.5px solid rgba(255,255,255,.12);
+            background:repeating-linear-gradient(45deg,rgba(255,255,255,.025) 0,rgba(255,255,255,.025) 1px,transparent 1px,transparent 7px);}
+        .deck-count{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);
+            font-size:.62rem;color:var(--c-muted);white-space:nowrap;}
+        .top-wrap{position:relative;flex-shrink:0;}
+        .playing-card{width:62px;height:94px;border-radius:var(--r-card);background:var(--c-card);
+            border:1.5px solid rgba(0,0,0,.12);box-shadow:var(--shadow-card);
+            display:flex;flex-direction:column;align-items:center;justify-content:center;
+            position:relative;overflow:hidden;user-select:none;}
+        .playing-card.red{color:var(--c-red);}
+        .playing-card.black{color:#1a1a1a;}
+        .c-corner{position:absolute;font-family:'Unbounded',sans-serif;font-size:.62rem;font-weight:700;line-height:1.2;text-align:center;}
+        .c-corner.tl{top:4px;left:5px;}
+        .c-corner.br{bottom:4px;right:5px;transform:rotate(180deg);}
+        .c-center{font-size:1.7rem;line-height:1;}
+        .playing-card.drop-in{animation:dropIn .35s cubic-bezier(.175,.885,.32,1.275);}
+        @keyframes dropIn{from{transform:translateY(-20px) scale(.85);opacity:0;}to{transform:translateY(0) scale(1);opacity:1;}}
+        .penalty-tag{position:absolute;top:-9px;right:-9px;background:var(--c-red);color:#fff;
+            font-family:'Unbounded',sans-serif;font-size:.6rem;font-weight:700;padding:2px 6px;
+            border-radius:20px;box-shadow:0 2px 8px rgba(229,57,53,.5);display:none;}
+        .penalty-tag.show{display:block;animation:popIn .25s cubic-bezier(.175,.885,.32,1.275);}
+        @keyframes popIn{from{transform:scale(0);}to{transform:scale(1);}}
+        .suit-tag{position:absolute;bottom:-24px;left:50%;transform:translateX(-50%);font-size:1.1rem;display:none;}
+        .suit-tag.show{display:block;}
+
+        /* Player hand */
+        .player-section{display:flex;flex-direction:column;align-items:center;gap:.3rem;flex-shrink:0;padding-bottom:.3rem;}
+        .player-bar{display:flex;align-items:center;gap:.8rem;font-size:.78rem;}
+        .player-name{font-family:'Unbounded',sans-serif;font-size:.75rem;font-weight:700;color:var(--c-gold);}
+        .player-score{color:var(--c-muted);}
+        .hand{display:flex;justify-content:center;flex-wrap:wrap;gap:4px;padding:.3rem;
+            min-height:calc(var(--card-h) + 16px);align-items:flex-end;max-width:100vw;}
+        .hand-card{width:var(--card-w);height:var(--card-h);border-radius:var(--r-card);
+            background:var(--c-card);border:1.5px solid rgba(0,0,0,.1);
+            box-shadow:0 4px 14px rgba(0,0,0,.4);
+            display:flex;flex-direction:column;align-items:center;justify-content:center;
+            position:relative;overflow:hidden;cursor:pointer;
+            transition:transform .15s,box-shadow .15s,opacity .2s;
+            animation:dealCard .3s cubic-bezier(.175,.885,.32,1.275) backwards;
+            -webkit-user-select:none;user-select:none;}
+        .hand-card.red{color:var(--c-red);}
+        .hand-card.black{color:#1a1a1a;}
+        @keyframes dealCard{from{transform:translateY(24px) scale(.8);opacity:0;}to{transform:translateY(0) scale(1);opacity:1;}}
+        .hand-card:active{transform:translateY(-10px) scale(1.03);}
+        .hand-card.playable{border-color:var(--c-gold);box-shadow:0 4px 14px rgba(0,0,0,.4),0 0 0 2px rgba(232,184,75,.5);}
+        .hand-card.dull{opacity:.32;cursor:not-allowed;}
+        .hand-card .c-corner{font-size:var(--card-corner);}
+        .hand-card .c-center{font-size:var(--card-fs);}
+
+        /* Turn bar */
+        .turn-bar{display:flex;align-items:center;justify-content:center;gap:.6rem;
+            padding:.5rem .8rem;background:rgba(0,0,0,.3);
+            border-top:1px solid rgba(255,255,255,.04);flex-shrink:0;}
+        .turn-pill{padding:.32rem 1rem;border-radius:20px;border:1px solid var(--c-border);
+            font-family:'Unbounded',sans-serif;font-size:.62rem;font-weight:700;
+            color:var(--c-muted);letter-spacing:.04em;transition:all .3s;}
+        .turn-pill.mine{border-color:var(--c-gold);color:var(--c-gold);
+            background:rgba(232,184,75,.1);animation:turnGlow 1.2s ease-in-out infinite;}
+        @keyframes turnGlow{0%,100%{box-shadow:0 0 10px rgba(232,184,75,.12);}50%{box-shadow:0 0 22px rgba(232,184,75,.32);}}
+        .btn-pass{padding:.32rem 1.1rem;border-radius:20px;border:1px solid var(--c-red);
+            background:rgba(229,57,53,.1);color:var(--c-red2);
+            font-family:'Unbounded',sans-serif;font-size:.62rem;font-weight:700;
+            letter-spacing:.04em;cursor:pointer;transition:all .2s;display:none;white-space:nowrap;}
+        .btn-pass.show{display:inline-block;animation:popIn .25s cubic-bezier(.175,.885,.32,1.275);}
+        .btn-pass:active{background:rgba(229,57,53,.25);}
+
+        /* Scoreboard — faqat katta ekranda */
+        .scoreboard{position:fixed;right:.8rem;top:4rem;background:rgba(10,10,16,.92);
+            border:1px solid var(--c-border);border-radius:10px;padding:.8rem;min-width:140px;
+            backdrop-filter:blur(12px);z-index:20;}
+        .scoreboard h4{font-family:'Unbounded',sans-serif;font-size:.55rem;letter-spacing:.2em;
+            text-transform:uppercase;color:var(--c-muted);border-bottom:1px solid var(--c-border);
+            padding-bottom:.45rem;margin-bottom:.5rem;text-align:center;}
+        .sc-row{display:flex;justify-content:space-between;align-items:center;
+            padding:.22rem 0;font-size:.82rem;border-bottom:1px solid rgba(255,255,255,.03);}
+        .sc-row:last-child{border-bottom:none;}
+        .sc-name{color:var(--c-muted);font-size:.78rem;}
+        .sc-val{font-family:'Unbounded',sans-serif;font-size:.72rem;color:var(--c-gold);}
+        .sc-val.neg{color:#4fc3f7;}
+        .sc-row.me .sc-name{color:var(--c-text);}
+
+        /* ══ SUIT MODAL — shaffof, pastda ══ */
+        .overlay{position:fixed;inset:0;background:transparent;backdrop-filter:none;
+            z-index:100;display:none;align-items:flex-end;justify-content:center;
+            padding-bottom:max(6rem, env(safe-area-inset-bottom));pointer-events:none;}
+        .overlay.show{display:flex;}
+        .overlay .modal{pointer-events:all;box-shadow:0 -4px 40px rgba(0,0,0,.8),0 32px 80px rgba(0,0,0,.8);}
+        .modal{background:var(--c-surface);border:1px solid var(--c-border);border-radius:14px;
+            padding:1.2rem;text-align:center;
+            animation:modalIn .3s cubic-bezier(.175,.885,.32,1.275);
+            width:min(420px,95vw);}
+        @keyframes modalIn{from{transform:scale(.87) translateY(12px);opacity:0;}to{transform:scale(1) translateY(0);opacity:1;}}
+        .modal h3{font-family:'Unbounded',sans-serif;font-size:.9rem;color:var(--c-gold);margin-bottom:.25rem;}
+        .modal p{font-size:.78rem;color:var(--c-muted);margin-bottom:.8rem;}
+
+        /* O'z kartalarim modallarda */
+        .my-hand-in-modal{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;
+            margin-bottom:.8rem;padding-bottom:.8rem;border-bottom:1px solid var(--c-border);}
+        .mhm-label{width:100%;text-align:center;font-size:.62rem;color:var(--c-muted);
+            letter-spacing:.12em;text-transform:uppercase;margin-bottom:.35rem;}
+        .mhm-card{width:32px;height:48px;border-radius:5px;background:var(--c-card);
+            border:1px solid rgba(0,0,0,.12);display:flex;flex-direction:column;
+            align-items:center;justify-content:center;font-size:.6rem;font-weight:700;
+            line-height:1.2;box-shadow:0 2px 5px rgba(0,0,0,.3);}
+        .mhm-card.r{color:var(--c-red);}
+        .mhm-card.b{color:#1a1a1a;}
+        .mhm-card.playable-hint{border-color:var(--c-gold);box-shadow:0 2px 5px rgba(0,0,0,.3),0 0 0 1.5px rgba(232,184,75,.6);}
+
+        .suit-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;}
+        .suit-btn{background:rgba(255,255,255,.03);border:1px solid var(--c-border);
+            border-radius:10px;padding:.75rem;cursor:pointer;
+            display:flex;flex-direction:column;align-items:center;gap:.15rem;
+            font-size:1.6rem;transition:all .2s;}
+        .suit-btn .sn{font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;font-family:'DM Sans',sans-serif;}
+        .suit-btn.r{color:var(--c-red2);}
+        .suit-btn.b{color:#d4cfc4;}
+        .suit-btn:active{background:rgba(232,184,75,.1);border-color:var(--c-gold);transform:scale(.97);}
+
+        /* ══ ROUND OVERLAY ══ */
+        .round-overlay{position:fixed;inset:0;background:rgba(0,0,0,.82);backdrop-filter:blur(8px);
+            z-index:110;display:none;align-items:center;justify-content:center;padding:1rem;}
+        .round-overlay.show{display:flex;}
+        .round-box{background:var(--c-surface);border:1px solid var(--c-border);border-radius:18px;
+            padding:1.8rem 1.5rem;text-align:center;
+            width:min(360px,100%);max-height:90vh;overflow-y:auto;
+            box-shadow:0 40px 100px rgba(0,0,0,.9);
+            animation:modalIn .4s cubic-bezier(.175,.885,.32,1.275);}
+        .round-emoji{font-size:2.5rem;margin-bottom:.4rem;}
+        .round-title{font-family:'Unbounded',sans-serif;font-size:1.2rem;color:var(--c-gold);margin-bottom:.2rem;}
+        .round-sub{font-size:.82rem;color:var(--c-muted);margin-bottom:.9rem;}
+        .score-list{background:rgba(255,255,255,.03);border-radius:8px;padding:.7rem;margin-bottom:1rem;text-align:left;}
+        .score-item{display:flex;justify-content:space-between;align-items:center;
+            padding:.28rem 0;font-size:.85rem;border-bottom:1px solid rgba(255,255,255,.04);}
+        .score-item:last-child{border-bottom:none;}
+        .si-name{color:var(--c-muted);font-size:.82rem;}
+        .si-val{font-family:'Unbounded',sans-serif;font-size:.72rem;color:var(--c-red2);}
+        .si-val.zero{color:var(--c-green);}
+        .si-val.neg{color:#4fc3f7;}
+
+        /* ══ TOAST ══ */
+        .toast-wrap{position:fixed;bottom:max(5rem,env(safe-area-inset-bottom));left:50%;
+            transform:translateX(-50%);z-index:200;display:flex;flex-direction:column-reverse;
+            gap:.35rem;pointer-events:none;align-items:center;width:90vw;max-width:360px;}
+        .toast{background:rgba(22,22,30,.96);border:1px solid var(--c-border);border-radius:8px;
+            padding:.45rem 1rem;font-size:.82rem;color:var(--c-text);
+            box-shadow:0 4px 20px rgba(0,0,0,.5);white-space:nowrap;max-width:100%;
+            overflow:hidden;text-overflow:ellipsis;
+            animation:toastIn .25s ease,toastOut .3s ease 2.7s forwards;}
+        .toast.penalty{border-color:var(--c-red);color:var(--c-red2);}
+        .toast.win{border-color:var(--c-gold);color:var(--c-gold);}
+        .toast.info{border-color:#4fc3f7;color:#4fc3f7;}
+        @keyframes toastIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+        @keyframes toastOut{to{opacity:0;transform:translateY(-4px);}}
+
+        /* ══ RESPONSIVE ══ */
+        @media(max-width:600px){
+            .scoreboard{display:none;}
+            .opp-avatar{width:32px;height:32px;font-size:.85rem;}
+            .g-header{padding:.4rem .8rem;}
+            .g-logo{font-size:.8rem;}
+        }
+        @media(min-width:601px){
+            .hand-card:hover{transform:translateY(-14px) scale(1.04);box-shadow:var(--shadow-hover);}
+            .hand-card.playable:hover{box-shadow:var(--shadow-hover),0 0 0 2px var(--c-gold),0 0 24px rgba(232,184,75,.3);}
+            .deck-wrap:hover .deck-face{transform:translateY(-4px);box-shadow:var(--shadow-hover);}
+            .suit-btn:hover{background:rgba(232,184,75,.08);border-color:var(--c-gold);transform:scale(1.04);}
+        }
+        /* iOS safe area */
+        @supports(padding:max(0px)){
+            .turn-bar{padding-bottom:max(.5rem,env(safe-area-inset-bottom));}
+        }
+    </style>
+</head>
+<body>
+
+<!-- LOBBY -->
+<div class="screen" id="s-lobby">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:1.2rem;width:100%;max-width:380px;padding:1rem;">
+        <div class="logo">
+            <div class="logo-suits">♠ ♥ ♦ ♣</div>
+            <div class="logo-title">GAME 108</div>
+            <div class="logo-sub">O'zbek Karta O'yini</div>
+        </div>
+        <div class="lobby-card">
+            <h2>Xonaga Kirish</h2>
+            <div class="field"><label>Xona ID</label><input id="inRoom" type="text" placeholder="xona1" maxlength="20" autocomplete="off" inputmode="text"></div>
+            <div class="field"><label>Ismingiz</label><input id="inName" type="text" placeholder="Botir" maxlength="16" autocomplete="off" inputmode="text"></div>
+            <button class="btn btn-gold" onclick="doJoin()">Kirish</button>
+            <button class="btn btn-outline" onclick="doStart()">O'yinni Boshlash</button>
+            <div class="lobby-players">
+                <h3>Xonadagi O'yinchilar</h3>
+                <div class="lp-list" id="lpList"><div class="lp-empty">Hali hech kim yo'q</div></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- GAME -->
+<div class="screen hidden" id="s-game">
+    <div class="g-header">
+        <div class="g-logo">♠ 108</div>
+        <div class="g-chips">
+            <div class="g-chip"><span class="lbl">Xona</span><span class="val" id="hRoom">—</span></div>
+            <div class="g-chip"><span class="lbl">Raund</span><span class="val" id="hRound">1</span></div>
+            <div class="g-chip"><span class="lbl">Deka</span><span class="val" id="hDeck">36</span></div>
+        </div>
+        <div class="ws-badge"><div class="ws-led" id="wsLed"></div><span id="wsLbl">...</span></div>
+    </div>
+
+    <div class="g-table">
+        <div class="opponents" id="opponents"></div>
+        <div class="center">
+            <div class="deck-wrap" onclick="doDraw()" title="Karta olish">
+                <div class="deck-shadow"></div><div class="deck-shadow"></div>
+                <div class="deck-face"><div class="deck-pattern"></div></div>
+                <div class="deck-count" id="deckCount">36 ta</div>
+            </div>
+            <div class="top-wrap">
+                <div class="playing-card" id="topCard">
+                    <span style="color:var(--c-muted);font-size:.7rem">Maydon</span>
+                </div>
+                <div class="penalty-tag" id="penaltyTag">+0</div>
+                <div class="suit-tag" id="suitTag"></div>
+            </div>
+        </div>
+        <div class="player-section">
+            <div class="player-bar">
+                <span class="player-name" id="myName">—</span>
+                <span class="player-score">Ball: <b id="myScore">0</b></span>
+            </div>
+            <div class="hand" id="myHand">
+                <span style="color:var(--c-muted);font-size:.82rem">Kartalar kutilmoqda…</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="turn-bar">
+        <div class="turn-pill" id="turnPill">Kutilmoqda…</div>
+        <button class="btn-pass" id="passBtn" onclick="doPass()">Yo'q →</button>
+    </div>
+    <div class="scoreboard"><h4>Hisoblar</h4><div id="scList"></div></div>
+</div>
+
+<!-- SUIT MODAL -->
+<div class="overlay" id="suitOverlay">
+    <div class="modal">
+        <h3>Mast Tanlang</h3>
+        <p>Qo'lingizdagi kartaga qarab tanlang:</p>
+        <div class="my-hand-in-modal" id="myHandInSuitModal"></div>
+        <div class="suit-grid">
+            <button class="suit-btn b" onclick="pickSuit('SPADES')">♠<span class="sn">Spades</span></button>
+            <button class="suit-btn r" onclick="pickSuit('HEARTS')">♥<span class="sn">Hearts</span></button>
+            <button class="suit-btn r" onclick="pickSuit('DIAMONDS')">♦<span class="sn">Diamonds</span></button>
+            <button class="suit-btn b" onclick="pickSuit('CLUBS')">♣<span class="sn">Clubs</span></button>
+        </div>
+    </div>
+</div>
+
+<!-- ROUND END -->
+<div class="round-overlay" id="roundOverlay">
+    <div class="round-box">
+        <div class="round-emoji" id="rEmoji">🏆</div>
+        <div class="round-title" id="rTitle">Raund Tugadi</div>
+        <div class="round-sub"   id="rSub"></div>
+        <div class="my-hand-in-modal" id="myHandInRoundModal"></div>
+        <div class="score-list"  id="rScores"></div>
+        <button class="btn btn-gold" style="width:100%" id="nextBtn" onclick="doNextRound()">Keyingi Raund</button>
+    </div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script>
+    const SUIT_SYM={SPADES:'♠',HEARTS:'♥',DIAMONDS:'♦',CLUBS:'♣'};
+    const RANK_LBL={SIX:'6',SEVEN:'7',EIGHT:'8',NINE:'9',TEN:'10',JACK:'J',QUEEN:'Q',KING:'K',ACE:'A'};
+
+    const G={
+        ws:null,gameId:'',playerId:'',
+        myHand:[],topCardSuit:null,topCardRank:null,topCardDisp:null,
+        currentPlayerId:null,
+        penaltyActive:false,penaltyCount:0,penaltyType:'NONE',
+        queenActive:false,chosenSuit:null,
+        players:[],scores:{},roundNumber:1,deckSize:36,
+        pendingQueen:null,canPass:false,
+    };
+
+    function doJoin(){
+        const room=document.getElementById('inRoom').value.trim();
+        const name=document.getElementById('inName').value.trim();
+        if(!room||!name){toast('Xona ID va ismingizni kiriting!','penalty');return;}
+        G.gameId=room;G.playerId=name;
+        const proto=location.protocol==='https:'?'wss':'ws';
+        G.ws=new WebSocket(`${proto}://${location.host}/ws/game`);
+        G.ws.onopen=()=>{wsStatus('on','Ulandi');send({type:'JOIN',gameId:room,playerId:name});};
+        G.ws.onmessage=e=>{try{onMsg(JSON.parse(e.data));}catch(ex){console.error(ex);}};
+        G.ws.onerror=()=>wsStatus('err','Xato');
+        G.ws.onclose=()=>wsStatus('','Uzildi');
+    }
+    function doStart(){
+        if(!G.ws||G.ws.readyState!==1){toast('Avval kirish kerak!','penalty');return;}
+        send({type:'START'});
+    }
+
+    function onMsg(msg){
+        switch(msg.type){
+            case 'LOBBY_UPDATE':   onLobbyUpdate(msg.data);break;
+            case 'ROUND_STARTED':  onRoundStarted(msg.data);break;
+            case 'CARD_PLAYED':    onStateUpdate(msg.data,'played');break;
+            case 'CARD_DRAWN':     onStateUpdate(msg.data,'drawn');break;
+            case 'CARD_DRAWN_YOU': onCardDrawnYou(msg.data);break;
+            case 'PENALTY_TAKEN':  onStateUpdate(msg.data,'penalty');break;
+            case 'ROUND_END':      onRoundEnd(msg.data);break;
+            case 'GAME_END':       onGameEnd(msg.data);break;
+            case 'RESET_107':      onReset107(msg.data);break;
+            case 'TURN_PASSED':
+                G.canPass=false;applyState(msg.data);
+                toast(`${msg.data.playerId===G.playerId?'Siz':msg.data.playerId} navbatni o'tkazdi`);
+                break;
+            case 'ERROR': toast('⚠ '+msg.data.message,'penalty');break;
+        }
+    }
+
+    function onLobbyUpdate(d){
+        const list=document.getElementById('lpList');
+        list.innerHTML=d.players?.length
+            ?d.players.map(p=>`<div class="lp-item"><div class="lp-dot"></div><span>${p.username}</span></div>`).join('')
+            :'<div class="lp-empty">Hali hech kim yo\'q</div>';
+    }
+    function onRoundStarted(d){
+        G.canPass=false;applyState(d);showScreen('s-game');
+        document.getElementById('hRoom').textContent=G.gameId;
+        document.getElementById('myName').textContent=G.playerId;
+        toast(`Raund ${d.roundNumber} boshlandi! 🃏`,'win');
+    }
+    function onStateUpdate(d,reason){
+        if(d.currentPlayerId&&d.currentPlayerId!==G.currentPlayerId)G.canPass=false;
+        applyState(d);
+        if(reason==='drawn'&&d.playerId===G.playerId&&d.canPass){
+            G.canPass=true;renderPassBtn();
+            toast('Karta oldingiz. Yuring yoki "Yo\'q" bosing.');
+        }
+        if(reason==='played'){
+            G.canPass=false;renderPassBtn();
+            toast(`${d.playerId===G.playerId?'Siz':d.playerId}: ${d.card} yurdi`);
+        }
+        if(reason==='penalty'){
+            G.canPass=false;renderPassBtn();
+            toast(`${d.playerId===G.playerId?'Siz':d.playerId} +${d.count} jarima karta oldi! 🔴`,'penalty');
+        }
+    }
+    function onCardDrawnYou(d){
+        G.myHand.push({display:d.card,suit:d.cardSuit,rank:d.cardRank});
+        renderHand();
+    }
+    function onReset107(d){
+        toast(`${d.playerId===G.playerId?'Siz':d.username} 107 → 0 ga qaytdi! 🔄`,'info');
+        if(d.playerId===G.playerId){G.scores[G.playerId]=0;document.getElementById('myScore').textContent=0;}
+    }
+    function onRoundEnd(d){
+        G.scores=d.totalScores||{};renderScoreboard();
+        if(d.myHand!==undefined)G.myHand=d.myHand;
+        const isW=d.winnerId===G.playerId;const ws=d.winnerScore||0;
+        document.getElementById('rEmoji').textContent=isW?(ws<0?'🃏':'🏆'):'😔';
+        document.getElementById('rTitle').textContent=isW?'Siz G\'olib Bo\'ldingiz!':'Raund Tugadi';
+        document.getElementById('rSub').textContent=`G'olib: ${d.winnerName}`;
+        buildMyHandModal('myHandInRoundModal',false);
+        const sc=document.getElementById('rScores');
+        sc.innerHTML=Object.entries(d.roundScores||{}).map(([id,pts])=>{
+            const cls=pts<0?'neg':pts===0?'zero':'';
+            const sign=pts>0?'+':'';
+            return `<div class="score-item"><span class="si-name">${id===G.playerId?'★ '+id:id}</span><span class="si-val ${cls}">${sign}${pts} ball</span></div>`;
+        }).join('');
+        document.getElementById('nextBtn').textContent='Keyingi Raund';
+        document.getElementById('nextBtn').onclick=doNextRound;
+        document.getElementById('roundOverlay').classList.add('show');
+    }
+    function onGameEnd(d){
+        G.scores=d.finalScores||{};
+        if(d.myHand!==undefined)G.myHand=d.myHand;
+        const isW=d.winnerId===G.playerId;
+        document.getElementById('rEmoji').textContent=isW?'🏆':'🎴';
+        document.getElementById('rTitle').textContent=isW?'O\'yin G\'olibi — Siz!':'O\'yin Tugadi!';
+        document.getElementById('rSub').textContent=`G'olib: ${d.winnerName}`;
+        buildMyHandModal('myHandInRoundModal',false);
+        const sc=document.getElementById('rScores');
+        sc.innerHTML=Object.entries(d.finalScores||{}).sort((a,b)=>a[1]-b[1]).map(([id,pts],i)=>{
+            const cls=pts<0?'neg':i===0?'zero':'';
+            return `<div class="score-item"><span class="si-name">${i===0?'🥇 ':''}${id===G.playerId?'★ '+id:id}</span><span class="si-val ${cls}">${pts} ball</span></div>`;
+        }).join('');
+        document.getElementById('nextBtn').textContent='Yangi O\'yin';
+        document.getElementById('nextBtn').onclick=()=>location.reload();
+        document.getElementById('roundOverlay').classList.add('show');
+    }
+
+    function applyState(d){
+        if(d.currentPlayerId!==undefined&&d.currentPlayerId!==G.currentPlayerId)G.canPass=false;
+        if(d.myHand!==undefined)          G.myHand=d.myHand;
+        if(d.topCardSuit!==undefined)     G.topCardSuit=d.topCardSuit;
+        if(d.topCardRank!==undefined)     G.topCardRank=d.topCardRank;
+        if(d.topCard!==undefined)         G.topCardDisp=d.topCard;
+        if(d.currentPlayerId!==undefined) G.currentPlayerId=d.currentPlayerId;
+        if(d.penaltyActive!==undefined)   G.penaltyActive=d.penaltyActive;
+        if(d.penaltyCount!==undefined)    G.penaltyCount=d.penaltyCount;
+        if(d.penaltyType!==undefined)     G.penaltyType=d.penaltyType;
+        if(d.queenActive!==undefined)     G.queenActive=d.queenActive;
+        if(d.chosenSuit!==undefined)      G.chosenSuit=d.chosenSuit;
+        if(d.deckSize!==undefined)        G.deckSize=d.deckSize;
+        if(d.roundNumber!==undefined)     G.roundNumber=d.roundNumber;
+        if(d.players)                     G.players=d.players;
+        render();
+    }
+
+    function buildMyHandModal(containerId,showPlayableHint){
+        const el=document.getElementById(containerId);
+        if(!el)return;
+        if(!G.myHand.length){el.innerHTML='<div class="mhm-label">Qo\'lingiz bo\'sh</div>';return;}
+        const cards=G.myHand.map(c=>{
+            const isR=c.suit==='HEARTS'||c.suit==='DIAMONDS';
+            const sym=SUIT_SYM[c.suit]||'?';const lbl=RANK_LBL[c.rank]||c.rank;
+            const hint=showPlayableHint&&canPlay(c)?'playable-hint':'';
+            return `<div class="mhm-card ${isR?'r':'b'} ${hint}">${lbl}<span>${sym}</span></div>`;
+        }).join('');
+        el.innerHTML=`<div class="mhm-label">Mening kartalarim</div>${cards}`;
+    }
+
+    function doPlay(suit,rank){
+        if(G.currentPlayerId!==G.playerId){toast('Hozir siz navbatda emassiz!','penalty');return;}
+        if(rank==='QUEEN'){
+            G.pendingQueen={suit,rank};
+            buildMyHandModal('myHandInSuitModal',true);
+            document.getElementById('suitOverlay').classList.add('show');
+            return;
+        }
+        send({type:'PLAY_CARD',cardSuit:suit,cardRank:rank});
+        G.myHand=G.myHand.filter(c=>!(c.suit===suit&&c.rank===rank));
+        renderHand();
+    }
+    function pickSuit(suit){
+        document.getElementById('suitOverlay').classList.remove('show');
+        if(!G.pendingQueen)return;
+        send({type:'PLAY_CARD',cardSuit:G.pendingQueen.suit,cardRank:G.pendingQueen.rank,chosenSuit:suit});
+        G.myHand=G.myHand.filter(c=>!(c.suit===G.pendingQueen.suit&&c.rank===G.pendingQueen.rank));
+        G.pendingQueen=null;renderHand();
+    }
+    function doDraw(){
+        if(G.currentPlayerId!==G.playerId){toast('Hozir siz navbatda emassiz!','penalty');return;}
+        if(G.canPass){toast('Avval yuring yoki "Yo\'q" tugmasini bosing!','penalty');return;}
+        send({type:'DRAW_CARD'});
+    }
+    function doPass(){
+        if(!G.canPass)return;
+        G.canPass=false;renderPassBtn();
+        send({type:'PASS_TURN'});
+    }
+    function doNextRound(){document.getElementById('roundOverlay').classList.remove('show');send({type:'NEXT_ROUND'});}
+    function send(obj){if(G.ws&&G.ws.readyState===1)G.ws.send(JSON.stringify({...obj,gameId:G.gameId,playerId:G.playerId}));}
+
+    function render(){
+        renderTopCard();renderHand();renderOpponents();
+        renderPenalty();renderSuitTag();renderTurnPill();renderScoreboard();renderPassBtn();
+        document.getElementById('hRound').textContent=G.roundNumber;
+        document.getElementById('hDeck').textContent=G.deckSize;
+        document.getElementById('deckCount').textContent=G.deckSize+' ta';
+        const myP=G.players.find(p=>p.id===G.playerId);
+        document.getElementById('myScore').textContent=myP?.totalScore??G.scores[G.playerId]??0;
+    }
+    function renderTopCard(){
+        if(!G.topCardDisp)return;
+        const el=document.getElementById('topCard');
+        const isR=G.topCardSuit==='HEARTS'||G.topCardSuit==='DIAMONDS';
+        const sym=SUIT_SYM[G.topCardSuit]||'?';const lbl=RANK_LBL[G.topCardRank]||G.topCardRank;
+        el.className=`playing-card drop-in ${isR?'red':'black'}`;
+        el.innerHTML=`<div class="c-corner tl">${lbl}<br><span style="font-size:.6em">${sym}</span></div><div class="c-center">${sym}</div><div class="c-corner br">${lbl}<br><span style="font-size:.6em">${sym}</span></div>`;
+        setTimeout(()=>el.classList.remove('drop-in'),400);
+    }
+    function renderHand(){
+        const el=document.getElementById('myHand');
+        const isMyTurn=G.currentPlayerId===G.playerId;
+        if(!G.myHand.length){el.innerHTML='<span style="color:var(--c-muted);font-size:.82rem">Qo\'lingiz bo\'sh</span>';return;}
+        el.innerHTML=G.myHand.map((c,i)=>{
+            const isR=c.suit==='HEARTS'||c.suit==='DIAMONDS';
+            const sym=SUIT_SYM[c.suit]||'?';const lbl=RANK_LBL[c.rank]||c.rank;
+            const can=isMyTurn&&canPlay(c);
+            const cls=isMyTurn?(can?'playable':'dull'):'';
+            return `<div class="hand-card ${isR?'red':'black'} ${cls}" style="animation-delay:${i*.05}s" onclick="${can?`doPlay('${c.suit}','${c.rank}')`:''}" title="${lbl} ${c.suit}">
+      <div class="c-corner tl">${lbl}<br><span style="font-size:.6em">${sym}</span></div>
+      <div class="c-center">${sym}</div>
+      <div class="c-corner br">${lbl}<br><span style="font-size:.6em">${sym}</span></div>
+    </div>`;
+        }).join('');
+    }
+    function canPlay(c){
+        if(G.penaltyActive){
+            if(G.penaltyType==='SIX')         return c.rank==='SIX';
+            if(G.penaltyType==='SEVEN')       return c.rank==='SEVEN';
+            if(G.penaltyType==='SPADES_KING') return c.rank==='KING'&&c.suit==='SPADES';
+            return false;
+        }
+        if(c.rank==='QUEEN')return true;
+        if(G.queenActive&&G.chosenSuit)return c.suit===G.chosenSuit||c.rank===G.topCardRank;
+        return c.suit===G.topCardSuit||c.rank===G.topCardRank;
+    }
+    function renderOpponents(){
+        const el=document.getElementById('opponents');
+        const opps=G.players.filter(p=>p.id!==G.playerId);
+        el.innerHTML=opps.map(p=>{
+            const active=G.currentPlayerId===p.id;
+            const score=p.totalScore??G.scores[p.id]??0;
+            const cards=Array(Math.min(p.handSize??0,10)).fill(0).map(()=>`<div class="mini-card"></div>`).join('');
+            return `<div class="opp ${active?'active':''}">
+      <div class="opp-avatar">🃏</div>
+      <div class="opp-name">${p.username}</div>
+      <div class="opp-hand">${cards||'<span style="font-size:.65rem;color:var(--c-muted)">0</span>'}</div>
+      <div class="opp-score">${score} ball</div>
+    </div>`;
+        }).join('');
+    }
+    function renderPenalty(){
+        const tag=document.getElementById('penaltyTag');
+        if(G.penaltyActive&&G.penaltyCount>0){tag.textContent=`+${G.penaltyCount}`;tag.classList.add('show');}
+        else tag.classList.remove('show');
+    }
+    function renderSuitTag(){
+        const tag=document.getElementById('suitTag');
+        if(G.queenActive&&G.chosenSuit){tag.textContent=SUIT_SYM[G.chosenSuit];tag.classList.add('show');}
+        else tag.classList.remove('show');
+    }
+    function renderTurnPill(){
+        const pill=document.getElementById('turnPill');
+        const isMe=G.currentPlayerId===G.playerId;
+        if(isMe){
+            pill.textContent=G.penaltyActive?`⚡ +${G.penaltyCount} karta oling yoki javob bering!`:'⚡ Sizning navbatingiz!';
+            pill.className='turn-pill mine';
+        }else{
+            const p=G.players.find(x=>x.id===G.currentPlayerId);
+            pill.textContent=`${p?.username||G.currentPlayerId||'?'} yurmoqda…`;
+            pill.className='turn-pill';
+        }
+    }
+    function renderPassBtn(){
+        const btn=document.getElementById('passBtn');
+        const deck=document.querySelector('.deck-wrap');
+        if(!btn)return;
+        const show=G.canPass&&G.currentPlayerId===G.playerId;
+        btn.classList.toggle('show',show);
+        if(deck){deck.classList.toggle('disabled',show);deck.title=show?'Avval yuring yoki "Yo\'q" bosing':'Karta olish';}
+    }
+    function renderScoreboard(){
+        const el=document.getElementById('scList');
+        el.innerHTML=G.players.map(p=>{
+            const sc=p.totalScore??G.scores[p.id]??0;
+            return `<div class="sc-row ${p.id===G.playerId?'me':''}">
+      <span class="sc-name">${p.id===G.playerId?'★ ':''} ${p.username}</span>
+      <span class="sc-val ${sc<0?'neg':''}">${sc}</span>
+    </div>`;
+        }).join('');
+    }
+    function wsStatus(cls,lbl){document.getElementById('wsLed').className='ws-led '+cls;document.getElementById('wsLbl').textContent=lbl;}
+    function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('hidden',s.id!==id));}
+    function toast(msg,type=''){
+        const w=document.getElementById('toasts');const t=document.createElement('div');
+        t.className='toast '+type;t.textContent=msg;w.prepend(t);
+        setTimeout(()=>t.remove(),3200);
+    }
+    document.getElementById('inName').addEventListener('keydown',e=>{if(e.key==='Enter')doJoin();});
+</script>
+</body>
+</html>
