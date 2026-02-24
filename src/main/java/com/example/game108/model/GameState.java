@@ -71,13 +71,28 @@ public class GameState {
     }
 
     /** Deka tugasa discard pile dan qayta to'ldiradi */
-    public void reshuffleIfNeeded() {
-        if (deck.isEmpty() && discardPile.size() > 1) {
-            Card last = discardPile.remove(discardPile.size() - 1);
-            deck.refillFrom(discardPile);
-            discardPile.clear();
-            discardPile.add(last);
+    public boolean reshuffleIfNeeded() {
+        if (!deck.isEmpty()) return false;
+
+        // discardPile da topCard dan boshqa karta bo'lsa — reshuffle
+        // topCard discard pile ning oxirgi elementi
+        if (discardPile.size() <= 1) {
+            // Hech narsa yo'q — reshuffle mumkin emas
+            return false;
         }
+
+        // Oxirgi kartani (topCard) saqlab qolamiz
+        Card keepCard = discardPile.get(discardPile.size() - 1);
+
+        // Qolgan kartalarni dekaga qaytaramiz
+        List<Card> toReshuffle = new ArrayList<>(discardPile.subList(0, discardPile.size() - 1));
+        deck.refillFrom(toReshuffle);
+
+        // discardPile ni tozalab, faqat topCard qoldiramiz
+        discardPile.clear();
+        discardPile.add(keepCard);
+
+        return true;
     }
 
     public Player findPlayer(String playerId) {

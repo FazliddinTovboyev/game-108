@@ -236,7 +236,20 @@ public class GameService {
         // Penalty holati: majburiy karta olish
         if (state.isPenaltyActive()) {
             int count = state.getPenaltyCount();
-            state.reshuffleIfNeeded();
+
+            // Penalty uchun yetarli karta bormi?
+            int available = state.getDeck().size() + state.getDiscardPile().size() - 1;
+            if (available < count) {
+                // Kam bo'lsa ham, qancha bo'lsa shu beriladi
+                count = Math.max(available, 0);
+            }
+
+            boolean reshuffled = state.reshuffleIfNeeded();
+            if (reshuffled) {
+                log.info("Deka tugadi — reshuffle bo'ldi (penalty olish uchun)");
+                broadcastGameState(state, "DECK_RESHUFFLED", Map.of());
+            }
+
             List<Card> penaltyCards = state.getDeck().draw(count);
             player.addCards(penaltyCards);
             state.clearPenalty();
@@ -249,10 +262,21 @@ public class GameService {
             return;
         }
 
-        // Oddiy: 1 ta karta olish
-        state.reshuffleIfNeeded();
+        // Oddiy: 1 ta karta olish — avval reshuffle tekshir
+        boolean reshuffled = state.reshuffleIfNeeded();
+        if (reshuffled) {
+            log.info("Deka tugadi — reshuffle bo'ldi");
+            broadcastGameState(state, "DECK_RESHUFFLED", Map.of());
+        }
+
         if (state.getDeck().isEmpty()) {
-            broadcast(state.getGameId(), GameMessage.error("Deka bo'sh!"));
+            // Reshuffle qilgandan keyin ham bo'sh — hech nарsa yo'q
+            log.warn("Deka va discard pile bo'm-bo'sh! Karta olish mumkin emas.");
+            // Navbatni o'tkazib yuboramiz
+            state.nextTurn();
+            broadcastGameState(state, "DECK_EMPTY", Map.of(
+                    "playerId", playerId
+            ));
             return;
         }
 
@@ -266,6 +290,8 @@ public class GameService {
                 "cardSuit", drawn.getSuit().name(),
                 "cardRank", drawn.getRank().name()
         )));
+
+        // Karta olganidan keyin "Yo'q" tugmasi faollashadi
         broadcastGameState(state, "CARD_DRAWN", Map.of(
                 "playerId", playerId,
                 "canPass",  true

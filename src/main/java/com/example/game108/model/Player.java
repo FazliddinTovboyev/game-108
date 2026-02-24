@@ -45,6 +45,7 @@ public class Player {
     public int calculatePenaltyPoints() {
         int total = 0;
         for (Card c : hand) {
+            if (c.getRank() == Card.Rank.NINE) continue;
             total += c.getPoints();
         }
         return total;

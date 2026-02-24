@@ -448,6 +448,12 @@
                 toast(`${msg.data.playerId===G.playerId?'Siz':msg.data.playerId} navbatni o'tkazdi`);
                 break;
             case 'ERROR': toast('⚠ '+msg.data.message,'penalty');break;
+            case 'DECK_RESHUFFLED':
+                toast('🔄 Deka qayta aralashtirilyapti…', 'info');
+                break;
+            case 'DECK_EMPTY':
+                toast('Deka bo\'sh! Navbat o\'tkazildi.', 'penalty');
+                break;
         }
     }
 
@@ -464,18 +470,18 @@
         toast(`Raund ${d.roundNumber} boshlandi! 🃏`,'win');
     }
     function onStateUpdate(d,reason){
-        if(d.currentPlayerId&&d.currentPlayerId!==G.currentPlayerId)G.canPass=false;
-        applyState(d);
+        // canPass ni applyState DAN OLDIN o'chiramiz
+        if(reason==='played'||reason==='penalty') G.canPass=false;
+        if(d.currentPlayerId&&d.currentPlayerId!==G.currentPlayerId) G.canPass=false;
+        applyState(d); // ichida render() → renderPassBtn() — bu paytda canPass allaqachon false
         if(reason==='drawn'&&d.playerId===G.playerId&&d.canPass){
             G.canPass=true;renderPassBtn();
             toast('Karta oldingiz. Yuring yoki "Yo\'q" bosing.');
         }
         if(reason==='played'){
-            G.canPass=false;renderPassBtn();
             toast(`${d.playerId===G.playerId?'Siz':d.playerId}: ${d.card} yurdi`);
         }
         if(reason==='penalty'){
-            G.canPass=false;renderPassBtn();
             toast(`${d.playerId===G.playerId?'Siz':d.playerId} +${d.count} jarima karta oldi! 🔴`,'penalty');
         }
     }
