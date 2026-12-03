@@ -12,10 +12,27 @@ public class Player {
     private List<Card> hand = new ArrayList<>();
     private int totalScore  = 0;
     private boolean connected = true;
+    private boolean bot       = false;   // kompyuter o'yinchisi
+    private String  photoUrl  = null;
+    /** Raund oxirida "Tayyor" bosganmi */
+    private boolean ready     = false;
+    /** Ketma-ket vaqti tugagan navbatlar (ko'p bo'lsa bot o'ynaydi, o'zi yursa 0) */
+    private int     missedTurns = 0;
 
     public Player(String id, String username) {
         this.id = id;
         this.username = username;
+    }
+
+    public static Player bot(String id, String name) {
+        Player p = new Player(id, name);
+        p.bot = true;
+        return p;
+    }
+
+    /** Uning o'rniga kompyuter yuradimi: bot, uzilgan yoki 2 marta ketma-ket vaqti tugagan */
+    public boolean isAutoPlayed() {
+        return bot || !connected || missedTurns >= 2;
     }
 
     public void addCard(Card c)          { hand.add(c); }

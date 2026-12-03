@@ -2,9 +2,7 @@ package com.example.game108.model;
 
 import lombok.Data;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 @Data
 public class GameState {
@@ -23,6 +21,13 @@ public class GameState {
     private int  dealerIndex         = 0;
     private int  roundNumber         = 0;
 
+    /**
+     * Joriy o'yinchi shu navbatda yerdan karta oldimi.
+     * Navbatda faqat 1 ta karta olinadi; "Yo'q" (pass) faqat karta olingandan keyin.
+     * Navbat almashganda yoki karta yurilganda (masalan, 8 dan keyin) qayta false bo'ladi.
+     */
+    private boolean currentPlayerDrew = false;
+
     // ── maydon ──
     private Card topCard             = null;
 
@@ -37,12 +42,60 @@ public class GameState {
     // ── g'olib ──
     private String     winnerId      = null;
 
+    // ══ stol sozlamalari ══
+    public enum Speed {
+        FAST(15), NORMAL(30), SLOW(60);
+        public final int seconds;
+        Speed(int s) { this.seconds = s; }
+    }
+
+    private String  ownerId;                 // stolni yaratgan (yoki hozirgi egasi)
+    private int     maxPlayers    = 4;       // 2–4
+    private Speed   speed         = Speed.NORMAL;
+    private boolean privateTable  = false;   // ro'yxatda ko'rinmaydi, parol yoki taklif kerak
+    private String  passwordHash  = null;    // SHA-256(salt + parol), hex
+    private String  passwordSalt  = null;
+    private String  inviteKey     = null;    // havoladagi kalit — parolsiz kirish
+    private boolean quick         = false;   // "Tez o'yin" stoli: to'lsa yoki vaqt o'tsa o'zi boshlanadi
+    private long    createdAt     = System.currentTimeMillis();
+    private long    lastActivity  = System.currentTimeMillis();
+
+    // ══ vaqt (taymerlar) ══
+    /** Har o'zgarishda oshadi — rejalashtirilgan vazifa eskirganini bilish uchun */
+    private long    version       = 0;
+    private long    turnDeadline  = 0;       // joriy navbat tugash vaqti (epoch ms)
+    private long    nextRoundAt   = 0;       // keyingi raund avtomatik boshlanish vaqti
+    private long    quickStartAt  = 0;       // tez o'yin bot bilan to'ldirilib boshlanish vaqti
+    private boolean resultSaved   = false;
+
+    public long bumpVersion() {
+        lastActivity = System.currentTimeMillis();
+        return ++version;
+    }
+
+    public long humanCount() {
+        return players.stream().filter(p -> !p.isBot()).count();
+    }
+
+    public long connectedHumanCount() {
+        return players.stream().filter(p -> !p.isBot() && p.isConnected()).count();
+    }
+
+    public boolean isFull() { return players.size() >= maxPlayers; }
+
     // ══ yordamchi ══
 
     public Player getCurrentPlayer() { return players.get(currentPlayerIndex); }
 
     public void nextTurn() {
         currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+        currentPlayerDrew  = false;
+    }
+
+    /** Navbatni boshqa o'yinchiga to'g'ridan-to'g'ri berish (raund boshi) */
+    public void setTurnTo(int index) {
+        currentPlayerIndex = index;
+        currentPlayerDrew  = false;
     }
 
     /** Tuz: ikki qadam oldinga (bir o'yinchi skip) */
@@ -100,5 +153,4 @@ public class GameState {
     }
 
     public int deckSize() { return deck.size(); }
-    private Set<String> playersWhoDrew = new HashSet<>();
 }

@@ -26,6 +26,15 @@ public class GameMessage {
     private Card.Rank cardRank;
     private Card.Suit chosenSuit;  // Dama uchun
 
+    // ── Kirish va stollar ──
+    private String  token;         // AUTH
+    private Integer maxPlayers;    // CREATE_TABLE / QUICK_GAME (2–4)
+    private String  speed;         // FAST | NORMAL | SLOW
+    private Boolean privateTable;  // CREATE_TABLE
+    private String  password;      // CREATE_TABLE / JOIN_TABLE
+    private String  invite;        // JOIN_TABLE: havoladagi kalit
+    private String  targetId;      // REMOVE_BOT
+
     // ── Factory: Server → Client eventlar ──
 
     public static GameMessage of(String type, String gameId, Object data) {

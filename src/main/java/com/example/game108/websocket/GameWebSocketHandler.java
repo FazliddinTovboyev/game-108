@@ -1,5 +1,7 @@
 package com.example.game108.websocket;
 
+import com.example.game108.auth.AuthService;
+import com.example.game108.auth.User;
 import com.example.game108.dto.GameMessage;
 import com.example.game108.service.GameService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -9,6 +11,14 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.socket.*;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * WebSocket protokoli. Birinchi xabar — AUTH {token}; o'yinchi ID'si tokendan olinadi
+ * (klient yuborgan playerId hisobga olinmaydi).
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -17,79 +27,96 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     private final ObjectMapper   objectMapper;
     private final SessionManager sessionManager;
     private final GameService    gameService;
+    private final AuthService    authService;
+
+    /** sessionId → kirgan foydalanuvchi */
+    private final Map<String, User> users = new ConcurrentHashMap<>();
 
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
-        sessionManager.unregister(session);
+        users.remove(session.getId());
+        String playerId = sessionManager.unbind(session);
+        if (playerId != null) gameService.onDisconnect(playerId);
     }
 
     @Override
     protected void handleTextMessage(WebSocketSession session, TextMessage message) {
+        GameMessage msg;
         try {
-            GameMessage msg = objectMapper.readValue(message.getPayload(), GameMessage.class);
-            handle(session, msg);
+            msg = objectMapper.readValue(message.getPayload(), GameMessage.class);
         } catch (Exception e) {
+            sendError(session, "Xabar formati noto'g'ri");
+            return;
+        }
+        try {
+            handle(session, msg);
+        } catch (IllegalArgumentException | IllegalStateException e) {
             sendError(session, e.getMessage());
+        } catch (Exception e) {
+            log.warn("Harakat xatosi ({}): {}", msg.getType(), e.toString(), e);
+            sendError(session, "Serverda xatolik");
         }
     }
 
     private void handle(WebSocketSession session, GameMessage msg) {
-        try {
-            switch (msg.getType()) {
+        String type = msg.getType() == null ? "" : msg.getType();
 
-                case "JOIN" -> {
-                    validate(msg.getGameId(), "gameId");
-                    validate(msg.getPlayerId(), "playerId");
-                    String username = msg.getPlayerId(); // soddalik uchun id = username
-                    sessionManager.register(msg.getGameId(), msg.getPlayerId(), session);
-                    gameService.addPlayer(msg.getGameId(), msg.getPlayerId(), username);
-                }
+        if (type.equals("AUTH")) {
+            User user = authService.findByToken(msg.getToken())
+                    .orElseThrow(() -> new IllegalStateException("AUTH_FAILED"));
+            users.put(session.getId(), user);
+            sessionManager.bind(session, user.playerId());
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("id", user.playerId());
+            data.put("name", user.displayName());
+            data.put("photoUrl", user.photoUrl());
+            data.put("guest", user.guest());
+            sessionManager.sendDirect(session, GameMessage.of("AUTH_OK", null, data));
+            gameService.onConnect(user);
+            return;
+        }
+        if (type.equals("PING")) {
+            sessionManager.sendDirect(session, GameMessage.of("PONG", null, Map.of()));
+            return;
+        }
 
-                case "START" -> {
-                    String gameId   = sessionManager.getGameId(session);
-                    String playerId = sessionManager.getPlayerId(session);
-                    gameService.startGame(gameId, playerId);
-                }
+        User user = users.get(session.getId());
+        if (user == null) throw new IllegalStateException("AUTH_REQUIRED");
+        String me = user.playerId();
 
-                case "PLAY_CARD" -> {
-                    String gameId   = sessionManager.getGameId(session);
-                    String playerId = sessionManager.getPlayerId(session);
-                    gameService.playCard(gameId, playerId, msg.toCard(), msg.getChosenSuit());
-                }
-
-                case "PASS_TURN" -> {
-                    String gameId   = sessionManager.getGameId(session);
-                    String playerId = sessionManager.getPlayerId(session);
-                    gameService.passTurn(gameId, playerId);
-                }
-
-                case "DRAW_CARD" -> {
-                    String gameId   = sessionManager.getGameId(session);
-                    String playerId = sessionManager.getPlayerId(session);
-                    gameService.drawCard(gameId, playerId);
-                }
-
-                case "NEXT_ROUND" -> {
-                    String gameId = sessionManager.getGameId(session);
-                    gameService.nextRound(gameId);
-                }
-
-                default -> sendError(session, "Noma'lum harakat: " + msg.getType());
+        switch (type) {
+            case "QUICK_GAME"   -> gameService.quickGame(user, msg.getMaxPlayers());
+            case "CREATE_TABLE" -> gameService.createTable(user, msg.getMaxPlayers(), msg.getSpeed(),
+                    Boolean.TRUE.equals(msg.getPrivateTable()), msg.getPassword());
+            case "JOIN_TABLE"   -> {
+                require(msg.getGameId(), "gameId");
+                gameService.joinTable(user, msg.getGameId().trim(), msg.getPassword(), msg.getInvite());
             }
-        } catch (Exception e) {
-            log.warn("Harakat xatosi: {}", e.getMessage());
-            sendError(session, e.getMessage());
+            case "LEAVE_TABLE"  -> gameService.leaveTable(me);
+            case "ADD_BOT"      -> gameService.addBot(myTable(me), me);
+            case "REMOVE_BOT"   -> gameService.removeBot(myTable(me), me, msg.getTargetId());
+            case "START"        -> gameService.startGame(myTable(me), me);
+            case "PLAY_CARD"    -> gameService.playCard(myTable(me), me, msg.toCard(), msg.getChosenSuit());
+            case "DRAW_CARD"    -> gameService.drawCard(myTable(me), me);
+            case "PASS_TURN"    -> gameService.passTurn(myTable(me), me);
+            case "READY_NEXT", "NEXT_ROUND" -> gameService.readyNext(myTable(me), me);
+            case "NEW_GAME"     -> gameService.newGame(myTable(me), me);
+            case "IM_BACK"      -> gameService.imBack(myTable(me), me);
+            default -> sendError(session, "Noma'lum harakat: " + type);
         }
     }
 
-    private void sendError(WebSocketSession session, String msg) {
-        try {
-            String json = objectMapper.writeValueAsString(GameMessage.error(msg));
-            if (session.isOpen()) session.sendMessage(new TextMessage(json));
-        } catch (Exception ignored) {}
+    private String myTable(String playerId) {
+        String g = gameService.tableOf(playerId);
+        if (g == null) throw new IllegalStateException("Siz hech qaysi stolda emassiz");
+        return g;
     }
 
-    private void validate(String val, String field) {
+    private void sendError(WebSocketSession session, String msg) {
+        sessionManager.sendDirect(session, GameMessage.error(msg));
+    }
+
+    private static void require(String val, String field) {
         if (val == null || val.isBlank())
             throw new IllegalArgumentException(field + " bo'sh bo'lmasligi kerak!");
     }

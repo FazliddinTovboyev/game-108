@@ -1,62 +1,81 @@
 package com.example.game108.service;
 
+import com.example.game108.auth.User;
+import com.example.game108.bot.BotStrategy;
 import com.example.game108.dto.GameMessage;
 import com.example.game108.model.*;
 import com.example.game108.websocket.SessionManager;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * O'yin mantiqi + stollar (xonalar).
+ *
+ * Qoidalar (karta effektlari, ball, 107 → 0, 108 da tugash) 1–9 bo'limlarda — o'zgarmagan.
+ * Stollar, bot, navbat taymeri, qayta ulanish — 10–13 bo'limlarda.
+ * Barcha ochiq metodlar synchronized: WebSocket va taymer oqimlari bir-biriga xalaqit bermaydi.
+ */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class GameService {
 
+    private static final String CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final SecureRandom RANDOM = new SecureRandom();
+    private static final String[] BOT_NAMES = {
+            "Bot Aziz", "Bot Dilnoza", "Bot Sardor", "Bot Malika", "Bot Jasur", "Bot Nodira", "Bot Bekzod", "Bot Zarina"
+    };
+    /** Uzilgan o'yinchi qaytishi uchun kutish (ms) */
+    static final long DISCONNECTED_GRACE_MS = 5_000;
+    /** O'yinchilarsiz qolgan stol shuncha vaqtdan keyin o'chiriladi (ms) */
+    static final long EMPTY_TABLE_TTL_MS = 2 * 60_000;
+
     private final Map<String, GameState> games = new ConcurrentHashMap<>();
+    /** playerId → u o'tirgan stol */
+    private final Map<String, String> tableOf = new ConcurrentHashMap<>();
+    /** stol → odamlar qolmagan vaqt */
+    private final Map<String, Long> emptySince = new ConcurrentHashMap<>();
+
     private final SessionManager sessionManager;
+    private final GameScheduler scheduler;
+    private final ResultRepository results;
+    private final long quickFillMs;
+    private final long nextRoundMs;
+    private final long botDelayMs;
+    private int botCounter = 0;
+
+    @Autowired
+    public GameService(SessionManager sessionManager, GameScheduler scheduler, ResultRepository results,
+                       @Value("${app.quick-fill-seconds:15}") int quickFillSeconds,
+                       @Value("${app.next-round-seconds:12}") int nextRoundSeconds,
+                       @Value("${app.bot-delay-ms:1200}") long botDelayMs) {
+        this.sessionManager = sessionManager;
+        this.scheduler = scheduler;
+        this.results = results;
+        this.quickFillMs = quickFillSeconds * 1000L;
+        this.nextRoundMs = nextRoundSeconds * 1000L;
+        this.botDelayMs = botDelayMs;
+    }
 
     // ══════════════════════════════════════════
     //  1. XONA BOSHQARUVI
     // ══════════════════════════════════════════
 
-    public synchronized GameState getOrCreateGame(String gameId) {
-        return games.computeIfAbsent(gameId, id -> {
-            GameState s = new GameState();
-            s.setGameId(id);
-            log.info("Yangi xona yaratildi: {}", id);
-            return s;
-        });
-    }
-
     public GameState getGame(String gameId) {
-        GameState s = games.get(gameId);
-        if (s == null) throw new IllegalArgumentException("Xona topilmadi: " + gameId);
+        GameState s = gameId == null ? null : games.get(gameId.toUpperCase());
+        if (s == null) throw new IllegalArgumentException("Stol topilmadi: " + gameId);
         return s;
     }
 
-    // ══════════════════════════════════════════
-    //  2. O'YINCHI QO'SHISH
-    // ══════════════════════════════════════════
-
-    public synchronized void addPlayer(String gameId, String playerId, String username) {
-        GameState state = getOrCreateGame(gameId);
-
-        if (state.getPhase() != GameState.Phase.WAITING)
-            throw new IllegalStateException("O'yin allaqachon boshlangan!");
-        if (state.getPlayers().size() >= 4)
-            throw new IllegalStateException("Xona to'liq (max 4 o'yinchi)");
-
-        boolean exists = state.getPlayers().stream().anyMatch(p -> p.getId().equals(playerId));
-        if (!exists) {
-            state.getPlayers().add(new Player(playerId, username));
-            log.info("{} xonaga qo'shildi: {}", username, gameId);
-        }
-
-        broadcast(gameId, GameMessage.of("LOBBY_UPDATE", gameId, buildLobbyData(state)));
-    }
+    public String tableOf(String playerId) { return tableOf.get(playerId); }
 
     // ══════════════════════════════════════════
     //  3. O'YIN BOSHLASH
@@ -66,12 +85,12 @@ public class GameService {
         GameState state = getGame(gameId);
         if (state.getPhase() != GameState.Phase.WAITING)
             throw new IllegalStateException("O'yin allaqachon boshlangan!");
+        if (!state.isQuick() && !Objects.equals(state.getOwnerId(), requesterId))
+            throw new IllegalStateException("O'yinni stol egasi boshlaydi");
         if (state.getPlayers().size() < 2)
-            throw new IllegalStateException("Kamida 2 o'yinchi kerak!");
+            throw new IllegalStateException("Kamida 2 o'yinchi kerak! (\"Bot qo'shish\" mumkin)");
         startRound(state);
     }
-
-// GameService.java ichida startRound() metodini TO'LIQ ALMASHTIRING:
 
     private void startRound(GameState state) {
         state.setRoundNumber(state.getRoundNumber() + 1);
@@ -81,12 +100,14 @@ public class GameService {
         state.clearPenalty();
         state.clearQueenState();
         state.setWinnerId(null);
+        state.setNextRoundAt(0);
+        state.setQuickStartAt(0);
 
         List<Player> players = state.getPlayers();
         int dealerIdx = state.getDealerIndex() % players.size();
         state.setDealerIndex(dealerIdx);
 
-        players.forEach(p -> p.getHand().clear());
+        players.forEach(p -> { p.getHand().clear(); p.setReady(false); });
 
         // Oddiy o'yinchilarga 4 ta karta
         for (int i = 0; i < players.size(); i++) {
@@ -102,17 +123,18 @@ public class GameService {
 
         // Birinchi yuruvchi → dealerdan keyingisi
         int firstPlayerIdx = (dealerIdx + 1) % players.size();
-        state.setCurrentPlayerIndex(firstPlayerIdx);
+        state.setTurnTo(firstPlayerIdx);
 
         // ── Maydon kartasi effekti ──
         applyFieldCardEffect(state, fieldCard);
 
-        log.info("Raund {} boshlandi. Maydon: {}, Birinchi: {}",
+        log.info("[{}] Raund {} boshlandi. Maydon: {}, Birinchi: {}", state.getGameId(),
                 state.getRoundNumber(), fieldCard, state.getCurrentPlayer().getUsername());
 
+        armTimers(state);
         // Har bir o'yinchiga alohida xabar
         for (Player p : players) {
-            sendToPlayer(state.getGameId(), p.getId(),
+            sendToPlayer(p.getId(),
                     GameMessage.of("ROUND_STARTED", state.getGameId(), buildRoundStartData(state, p)));
         }
     }
@@ -121,45 +143,40 @@ public class GameService {
         List<Player> players = state.getPlayers();
         int playerCount = players.size();
         if (card.isEight()) {
-            log.info("Maydon 8: birinchi o'yinchida navbat qoldi");
+            log.debug("Maydon 8: birinchi o'yinchida navbat qoldi");
             return;
         }
         if (card.isAce()) {
             if (playerCount == 2) {
                 // Navbat birinchi o'yinchida qoladi (skip effekti yo'q)
-                log.info("Maydon A (2 o'yinchi): birinchi o'yinchida qoldi");
+                log.debug("Maydon A (2 o'yinchi): birinchi o'yinchida qoldi");
             } else {
                 // 3+ o'yinchi: birinchi o'yinchi skip, 3-o'yinchiga o'tadi
                 state.nextTurn(); // 2-o'yinchini skip
-                log.info("Maydon A ({}  o'yinchi): 3-o'yinchiga o'tdi", playerCount);
+                log.debug("Maydon A ({}  o'yinchi): 3-o'yinchiga o'tdi", playerCount);
             }
             return;
         }
         if (card.isQueen()) {
             state.setQueenActive(true);
             state.setChosenSuit(card.getSuit()); // Damaning o'z masti
-            log.info("Maydon Q: {} masti tanlandi", card.getSuit());
             // currentPlayerIndex o'zgarmaydi — birinchi o'yinchi yuradi
             return;
         }
         if (card.isSix()) {
             state.setPenaltyType(PenaltyType.SIX);
             state.setPenaltyCount(1);
-            log.info("Maydon 6: ikkinchi o'yinchiga +1 penalty");
             // currentPlayerIndex o'zgarmaydi — birinchi o'yinchi javob berishi mumkin
             return;
         }
         if (card.isSeven()) {
             state.setPenaltyType(PenaltyType.SEVEN);
             state.setPenaltyCount(2);
-            log.info("Maydon 7: ikkinchi o'yinchiga +2 penalty");
             return;
         }
         if (card.isSpadesKing()) {
             state.setPenaltyType(PenaltyType.SPADES_KING);
             state.setPenaltyCount(4);
-            log.info("Maydon K♠: ikkinchi o'yinchiga +4 penalty");
-            return;
         }
     }
 
@@ -167,9 +184,15 @@ public class GameService {
     //  4. KARTA YURISH
     // ══════════════════════════════════════════
 
+    /** O'yinchining o'zi yurdi */
     public synchronized void playCard(String gameId, String playerId,
                                       Card card, Card.Suit chosenSuit) {
         GameState state = getGame(gameId);
+        humanActed(state, playerId);
+        doPlayCard(state, playerId, card, chosenSuit);
+    }
+
+    private void doPlayCard(GameState state, String playerId, Card card, Card.Suit chosenSuit) {
         validateTurn(state, playerId);
 
         Player player = state.findPlayer(playerId);
@@ -181,8 +204,11 @@ public class GameService {
         player.removeCard(card);
         state.placeCard(card);
         state.clearQueenState();
+        // Karta yurildi — yangi yurish boshlanadi (8 da navbat shu o'yinchida qoladi,
+        // u yana 1 marta karta olishi mumkin bo'ladi)
+        state.setCurrentPlayerDrew(false);
 
-        log.info("{} → {} yurdi", player.getUsername(), card);
+        log.debug("{} → {} yurdi", player.getUsername(), card);
 
         // ── Avval effektni ishlatamiz ──────────────────────────────
         // (qo'l bo'shligidan OLDIN, chunki penalty/skip effektlar kerak)
@@ -202,7 +228,7 @@ public class GameService {
 
         // 8 bilan tugash mumkin emas → yerdan olishi shart
         if (card.isEight()) {
-            log.info("{} oxirgi kartasi 8 — yerdan olishi kerak", player.getUsername());
+            log.debug("{} oxirgi kartasi 8 — yerdan olishi kerak", player.getUsername());
             broadcastGameState(state, "CARD_PLAYED", Map.of(
                     "playerId",           playerId,
                     "card",               card.toDisplay(),
@@ -217,7 +243,6 @@ public class GameService {
         // applyEffect() penalty ni state ga o'rnatadi
         if (card.isSix() || card.isSeven() || card.isSpadesKing()) {
             applyEffect(state, card, chosenSuit);
-            // Endi handleRoundEnd() da isPenaltyActive() = true bo'ladi ✅
         }
         // Boshqa kartalar (A, Q, oddiy) uchun alohida effekt yo'q raund oxirida
 
@@ -230,6 +255,11 @@ public class GameService {
 
     public synchronized void drawCard(String gameId, String playerId) {
         GameState state = getGame(gameId);
+        humanActed(state, playerId);
+        doDrawCard(state, playerId);
+    }
+
+    private void doDrawCard(GameState state, String playerId) {
         validateTurn(state, playerId);
         Player player = state.findPlayer(playerId);
 
@@ -246,7 +276,6 @@ public class GameService {
 
             boolean reshuffled = state.reshuffleIfNeeded();
             if (reshuffled) {
-                log.info("Deka tugadi — reshuffle bo'ldi (penalty olish uchun)");
                 broadcastGameState(state, "DECK_RESHUFFLED", Map.of());
             }
 
@@ -254,7 +283,7 @@ public class GameService {
             player.addCards(penaltyCards);
             state.clearPenalty();
             state.nextTurn();
-            log.info("{} penalty {} ta karta oldi", player.getUsername(), count);
+            log.debug("{} penalty {} ta karta oldi", player.getUsername(), count);
             broadcastGameState(state, "PENALTY_TAKEN", Map.of(
                     "playerId", playerId,
                     "count",    count
@@ -262,17 +291,20 @@ public class GameService {
             return;
         }
 
-        // Oddiy: 1 ta karta olish — avval reshuffle tekshir
+        // Oddiy: navbatda faqat 1 ta karta olinadi
+        if (state.isCurrentPlayerDrew())
+            throw new IllegalStateException(
+                    "Siz bu navbatda karta oldingiz! Karta yuring yoki \"Yo'q\" bosing.");
+
+        // Avval reshuffle tekshir
         boolean reshuffled = state.reshuffleIfNeeded();
         if (reshuffled) {
-            log.info("Deka tugadi — reshuffle bo'ldi");
             broadcastGameState(state, "DECK_RESHUFFLED", Map.of());
         }
 
         if (state.getDeck().isEmpty()) {
-            // Reshuffle qilgandan keyin ham bo'sh — hech nарsa yo'q
+            // Reshuffle qilgandan keyin ham bo'sh — navbatni o'tkazib yuboramiz
             log.warn("Deka va discard pile bo'm-bo'sh! Karta olish mumkin emas.");
-            // Navbatni o'tkazib yuboramiz
             state.nextTurn();
             broadcastGameState(state, "DECK_EMPTY", Map.of(
                     "playerId", playerId
@@ -282,10 +314,11 @@ public class GameService {
 
         Card drawn = state.getDeck().draw();
         player.addCard(drawn);
-        log.info("{} karta oldi: {}", player.getUsername(), drawn);
+        state.setCurrentPlayerDrew(true);
+        log.debug("{} karta oldi: {}", player.getUsername(), drawn);
 
         // Faqat shu o'yinchiga olingan kartani yuborish
-        sendToPlayer(gameId, playerId, GameMessage.of("CARD_DRAWN_YOU", gameId, Map.of(
+        sendToPlayer(playerId, GameMessage.of("CARD_DRAWN_YOU", state.getGameId(), Map.of(
                 "card",     drawn.toDisplay(),
                 "cardSuit", drawn.getSuit().name(),
                 "cardRank", drawn.getRank().name()
@@ -300,8 +333,17 @@ public class GameService {
 
     public synchronized void passTurn(String gameId, String playerId) {
         GameState state = getGame(gameId);
+        humanActed(state, playerId);
+        doPassTurn(state, playerId);
+    }
+
+    private void doPassTurn(GameState state, String playerId) {
         validateTurn(state, playerId);
-        log.info("{} navbatni o'tkazdi", playerId);
+        if (state.isPenaltyActive())
+            throw new IllegalStateException(
+                    "Jarima bor: javob kartasini yuring yoki " + state.getPenaltyCount() + " ta karta oling!");
+        if (!state.isCurrentPlayerDrew())
+            throw new IllegalStateException("Avval yerdan karta oling!");
         state.nextTurn();
         broadcastGameState(state, "TURN_PASSED", Map.of("playerId", playerId));
     }
@@ -373,6 +415,7 @@ public class GameService {
     private void handleRoundEnd(GameState state, Player winner) {
         state.setPhase(GameState.Phase.ROUND_END);
         state.setWinnerId(winner.getId());
+        state.setTurnDeadline(0);
 
         List<Player> players = state.getPlayers();
         int winnerIdx        = players.indexOf(winner);
@@ -395,8 +438,6 @@ public class GameService {
             state.reshuffleIfNeeded();
             List<Card> penCards = state.getDeck().draw(count);
             nextPlayer.addCards(penCards);
-            log.info("{} +{} penalty karta oldi (ballga ham qo'shiladi)",
-                    nextPlayer.getUsername(), count);
             state.clearPenalty();
         }
 
@@ -412,9 +453,9 @@ public class GameService {
             int newTotal = p.getTotalScore() + penalty;
 
             if (newTotal == 107) {
-                log.info("{} 107 ga yetdi → 0 ga qaytdi!", p.getUsername());
+                log.debug("{} 107 ga yetdi → 0 ga qaytdi!", p.getUsername());
                 p.setTotalScore(0);
-                broadcast(state.getGameId(), GameMessage.of("RESET_107", state.getGameId(),
+                broadcast(state, GameMessage.of("RESET_107", state.getGameId(),
                         Map.of("playerId", p.getId(), "username", p.getUsername())));
             } else {
                 p.setTotalScore(newTotal);
@@ -422,8 +463,19 @@ public class GameService {
             roundScores.put(p.getId(), penalty);
         }
 
-        log.info("Raund {} tugadi. G'olib: {} ({})",
+        log.info("[{}] Raund {} tugadi. G'olib: {} ({})", state.getGameId(),
                 state.getRoundNumber(), winner.getUsername(), winnerScore);
+
+        // ── O'YIN YAKUNI ──────────────────────────────────────────
+        boolean gameOver = state.getPlayers().stream()
+                .anyMatch(p -> p.getTotalScore() >= 108);
+        if (!gameOver) {
+            state.setNextRoundAt(System.currentTimeMillis() + nextRoundMs);
+            int round = state.getRoundNumber();
+            String gameId = state.getGameId();
+            scheduler.schedule(() -> autoNextRound(gameId, round), nextRoundMs);
+        }
+        state.bumpVersion();
 
         // ── Har bir o'yinchiga ALOHIDA xabar ─────────────────────
         for (Player p : players) {
@@ -434,13 +486,13 @@ public class GameService {
             payload.put("roundScores", roundScores);
             payload.put("totalScores", buildTotalScores(state));
             payload.put("myHand",      buildHandData(p));
-            sendToPlayer(state.getGameId(), p.getId(),
-                    GameMessage.of("ROUND_END", state.getGameId(), payload));
+            payload.put("players",     buildPlayersData(state, p.getId()));
+            payload.put("nextRoundAt", state.getNextRoundAt());
+            payload.put("serverTime",  System.currentTimeMillis());
+            payload.put("gameOver",    gameOver);
+            sendToPlayer(p.getId(), GameMessage.of("ROUND_END", state.getGameId(), payload));
         }
 
-        // ── O'YIN YAKUNI ──────────────────────────────────────────
-        boolean gameOver = state.getPlayers().stream()
-                .anyMatch(p -> p.getTotalScore() >= 108);
         if (gameOver) {
             endGame(state);
         }
@@ -452,31 +504,53 @@ public class GameService {
                 .min(Comparator.comparingInt(Player::getTotalScore)).orElseThrow();
         state.setWinnerId(gameWinner.getId());
 
+        if (!state.isResultSaved()) {
+            state.setResultSaved(true);
+            try { results.save(state); }
+            catch (Exception e) { log.warn("Natijani saqlab bo'lmadi: {}", e.getMessage()); }
+        }
+
         for (Player p : state.getPlayers()) {
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("winnerId",    gameWinner.getId());
             payload.put("winnerName",  gameWinner.getUsername());
             payload.put("finalScores", buildTotalScores(state));
+            payload.put("players",     buildPlayersData(state, p.getId()));
             payload.put("myHand",      buildHandData(p));  // ← O'z kartasi
-            sendToPlayer(state.getGameId(), p.getId(),
-                    GameMessage.of("GAME_END", state.getGameId(), payload));
+            payload.put("ownerId",     state.getOwnerId());
+            sendToPlayer(p.getId(), GameMessage.of("GAME_END", state.getGameId(), payload));
         }
     }
 
-    public synchronized void nextRound(String gameId) {
+    /** O'yinchi "Tayyor" bosdi; hamma (ulangan odamlar) tayyor bo'lsa raund darhol boshlanadi */
+    public synchronized void readyNext(String gameId, String playerId) {
         GameState state = getGame(gameId);
         if (state.getPhase() != GameState.Phase.ROUND_END) return;
+        Player p = state.findPlayer(playerId);
+        if (p == null) return;
+        p.setReady(true);
+        boolean allReady = state.getPlayers().stream()
+                .filter(x -> !x.isBot() && x.isConnected())
+                .allMatch(Player::isReady);
+        if (allReady) nextRound(state);
+        else broadcast(state, GameMessage.of("READY_UPDATE", gameId, Map.of(
+                "players", buildPlayersData(state, null))));
+    }
 
+    private synchronized void autoNextRound(String gameId, int round) {
+        GameState state = games.get(gameId);
+        if (state == null || state.getPhase() != GameState.Phase.ROUND_END || state.getRoundNumber() != round) return;
+        if (state.connectedHumanCount() == 0) return; // hech kim yo'q — kutamiz (qayta ulanganda davom etadi)
+        nextRound(state);
+    }
+
+    private void nextRound(GameState state) {
         Player nextDealer = state.getPlayers().stream()
                 .max(Comparator.comparingInt(Player::getTotalScore))
                 .orElseThrow();
 
         int nextDealerIdx = state.getPlayers().indexOf(nextDealer);
         state.setDealerIndex(nextDealerIdx);
-
-        log.info("Keyingi tarqatuvchi: {} ({} ball)",
-                nextDealer.getUsername(), nextDealer.getTotalScore());
-
         startRound(state);
     }
 
@@ -485,28 +559,35 @@ public class GameService {
     // ══════════════════════════════════════════
 
     private void broadcastGameState(GameState state, String eventType, Map<String, Object> extra) {
+        armTimers(state);
         for (Player p : state.getPlayers()) {
+            if (p.isBot()) continue;
             Map<String, Object> payload = buildStatePayload(state, p);
             payload.putAll(extra);
-            sendToPlayer(state.getGameId(), p.getId(),
-                    GameMessage.of(eventType, state.getGameId(), payload));
+            sendToPlayer(p.getId(), GameMessage.of(eventType, state.getGameId(), payload));
         }
     }
 
     private Map<String, Object> buildStatePayload(GameState state, Player forPlayer) {
         Map<String, Object> m = new LinkedHashMap<>();
+        m.put("phase",           state.getPhase().name());
         m.put("topCard",         state.getTopCard() != null ? state.getTopCard().toDisplay() : null);
         m.put("topCardSuit",     state.getTopCard() != null ? state.getTopCard().getSuit().name() : null);
         m.put("topCardRank",     state.getTopCard() != null ? state.getTopCard().getRank().name() : null);
-        m.put("currentPlayerId", state.getCurrentPlayer().getId());
+        m.put("currentPlayerId", state.getPlayers().isEmpty() ? null : state.getCurrentPlayer().getId());
         m.put("penaltyActive",   state.isPenaltyActive());
         m.put("penaltyCount",    state.getPenaltyCount());
         m.put("penaltyType",     state.getPenaltyType().name());
         m.put("queenActive",     state.isQueenActive());
         m.put("chosenSuit",      state.isQueenActive() && state.getChosenSuit() != null
                 ? state.getChosenSuit().name() : null);
+        // "Yo'q" tugmasi: joriy o'yinchi shu navbatda karta olgan va jarima yo'q
+        m.put("canPass",         state.isCurrentPlayerDrew() && !state.isPenaltyActive());
         m.put("deckSize",        state.getDeck().size());
         m.put("roundNumber",     state.getRoundNumber());
+        m.put("turnDeadline",    state.getTurnDeadline());
+        m.put("turnSeconds",     state.getSpeed().seconds);
+        m.put("serverTime",      System.currentTimeMillis());
         m.put("myHand",          buildHandData(forPlayer));
         m.put("players",         buildPlayersData(state, forPlayer.getId()));
         return m;
@@ -534,11 +615,16 @@ public class GameService {
             Map<String, Object> pm = new LinkedHashMap<>();
             pm.put("id",         p.getId());
             pm.put("username",   p.getUsername());
+            pm.put("photoUrl",   p.getPhotoUrl());
             pm.put("handSize",   p.handSize());
             pm.put("totalScore", p.getTotalScore());
             pm.put("isMe",       p.getId().equals(myId));
+            pm.put("isBot",      p.isBot());
+            pm.put("connected",  p.isBot() || p.isConnected());
+            pm.put("auto",       !p.isBot() && p.isAutoPlayed());
+            pm.put("ready",      p.isReady());
             // Dama holatida barcha o'yinchilarning qo'li ko'rinadi
-            if (state.isQueenActive()) {
+            if (state.isQueenActive() && state.getPhase() == GameState.Phase.PLAYING) {
                 pm.put("hand", buildHandData(p));
             }
             return pm;
@@ -551,20 +637,488 @@ public class GameService {
         return scores;
     }
 
-    private Map<String, Object> buildLobbyData(GameState state) {
-        return Map.of(
-                "players", state.getPlayers().stream().map(p ->
-                        Map.of("id", p.getId(), "username", p.getUsername())
-                ).toList(),
-                "phase", state.getPhase().name()
-        );
+    /** Stol haqida ma'lumot (kutish xonasi va ro'yxat uchun) */
+    private Map<String, Object> buildTableData(GameState state, boolean withInvite) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("gameId",       state.getGameId());
+        m.put("ownerId",      state.getOwnerId());
+        m.put("maxPlayers",   state.getMaxPlayers());
+        m.put("speed",        state.getSpeed().name());
+        m.put("turnSeconds",  state.getSpeed().seconds);
+        m.put("privateTable", state.isPrivateTable());
+        m.put("hasPassword",  state.getPasswordHash() != null);
+        m.put("quick",        state.isQuick());
+        m.put("phase",        state.getPhase().name());
+        m.put("quickStartAt", state.getQuickStartAt());
+        m.put("serverTime",   System.currentTimeMillis());
+        m.put("players",      buildPlayersData(state, null));
+        if (withInvite) m.put("inviteKey", state.getInviteKey());
+        return m;
     }
 
-    private void broadcast(String gameId, GameMessage msg) {
-        sessionManager.broadcastToGame(gameId, msg);
+    private void broadcastLobby(GameState state) {
+        for (Player p : state.getPlayers()) {
+            if (p.isBot()) continue;
+            sendToPlayer(p.getId(), GameMessage.of("LOBBY_UPDATE", state.getGameId(), buildTableData(state, true)));
+        }
     }
 
-    private void sendToPlayer(String gameId, String playerId, GameMessage msg) {
-        sessionManager.sendToPlayer(gameId, playerId, msg);
+    private void broadcast(GameState state, GameMessage msg) {
+        for (Player p : state.getPlayers()) if (!p.isBot()) sendToPlayer(p.getId(), msg);
     }
+
+    private void sendToPlayer(String playerId, GameMessage msg) {
+        sessionManager.sendToPlayer(playerId, msg);
+    }
+
+    // ══════════════════════════════════════════
+    //  10. STOLLAR: yaratish, tez o'yin, kirish, chiqish
+    // ══════════════════════════════════════════
+
+    public synchronized GameState createTable(User user, Integer maxPlayers, String speed,
+                                              boolean privateTable, String password) {
+        leaveCurrent(user.playerId());
+        GameState s = newTable(normMax(maxPlayers), parseSpeed(speed), false);
+        s.setPrivateTable(privateTable);
+        if (password != null && !password.isBlank()) {
+            String pw = password.trim();
+            if (pw.length() > 32) throw new IllegalArgumentException("Parol juda uzun");
+            s.setPasswordSalt(randomCode(8));
+            s.setPasswordHash(hash(s.getPasswordSalt(), pw));
+            s.setPrivateTable(true);
+        }
+        s.setOwnerId(user.playerId());
+        seat(s, user);
+        return s;
+    }
+
+    /** Tez o'yin: mos ochiq stolga o'tqazadi yoki yangisini ochadi */
+    public synchronized GameState quickGame(User user, Integer maxPlayers) {
+        String cur = tableOf.get(user.playerId());
+        if (cur != null && games.containsKey(cur)
+                && games.get(cur).getPhase() != GameState.Phase.GAME_END) {
+            // allaqachon stolda — o'sha stolga qaytaramiz
+            GameState s = games.get(cur);
+            reconnect(s, user.playerId());
+            return s;
+        }
+        leaveCurrent(user.playerId());
+        Integer want = maxPlayers == null ? null : normMax(maxPlayers);
+        GameState s = games.values().stream()
+                .filter(g -> g.isQuick() && g.getPhase() == GameState.Phase.WAITING && !g.isFull())
+                .filter(g -> want == null || g.getMaxPlayers() == want)
+                .max(Comparator.comparingInt((GameState g) -> g.getPlayers().size())
+                        .thenComparing(GameState::getCreatedAt, Comparator.reverseOrder()))
+                .orElse(null);
+        if (s == null) {
+            s = newTable(want == null ? 4 : want, GameState.Speed.NORMAL, true);
+            s.setOwnerId(user.playerId());
+        }
+        seat(s, user);
+        return s;
+    }
+
+    public synchronized GameState joinTable(User user, String gameId, String password, String invite) {
+        GameState s = getGame(gameId);
+        if (s.findPlayer(user.playerId()) != null) {   // o'z stoliga qaytish
+            String cur = tableOf.get(user.playerId());
+            if (cur != null && !cur.equals(s.getGameId())) leaveCurrent(user.playerId());
+            tableOf.put(user.playerId(), s.getGameId());
+            reconnect(s, user.playerId());
+            return s;
+        }
+        if (s.getPhase() != GameState.Phase.WAITING)
+            throw new IllegalStateException("Bu stolda o'yin allaqachon boshlangan");
+        if (s.isFull())
+            throw new IllegalStateException("Stol to'liq (" + s.getMaxPlayers() + " o'yinchi)");
+        if (s.getPasswordHash() != null) {
+            boolean byInvite = invite != null && invite.equals(s.getInviteKey());
+            boolean byPassword = password != null && hash(s.getPasswordSalt(), password.trim()).equals(s.getPasswordHash());
+            if (!byInvite && !byPassword)
+                throw new IllegalArgumentException(password == null || password.isBlank()
+                        ? "PASSWORD_REQUIRED" : "Parol noto'g'ri");
+        }
+        leaveCurrent(user.playerId());
+        seat(s, user);
+        return s;
+    }
+
+    public synchronized void leaveTable(String playerId) {
+        leaveCurrent(playerId);
+        sendToPlayer(playerId, GameMessage.of("TABLE_LEFT", null, Map.of()));
+    }
+
+    public synchronized void addBot(String gameId, String requesterId) {
+        GameState s = getGame(gameId);
+        requireOwner(s, requesterId);
+        if (s.getPhase() != GameState.Phase.WAITING) throw new IllegalStateException("O'yin boshlangan");
+        if (s.isFull()) throw new IllegalStateException("Stol to'liq");
+        addBotTo(s);
+        broadcastLobby(s);
+    }
+
+    public synchronized void removeBot(String gameId, String requesterId, String botId) {
+        GameState s = getGame(gameId);
+        requireOwner(s, requesterId);
+        if (s.getPhase() != GameState.Phase.WAITING) throw new IllegalStateException("O'yin boshlangan");
+        Player b = s.findPlayer(botId);
+        if (b == null || !b.isBot()) throw new IllegalArgumentException("Bot topilmadi");
+        s.getPlayers().remove(b);
+        broadcastLobby(s);
+    }
+
+    /** O'yin tugagach shu stolda yangi o'yin (ballar 0 dan) */
+    public synchronized void newGame(String gameId, String requesterId) {
+        GameState s = getGame(gameId);
+        if (s.getPhase() != GameState.Phase.GAME_END) throw new IllegalStateException("O'yin hali tugamagan");
+        if (!s.isQuick()) requireOwner(s, requesterId);
+        else if (s.findPlayer(requesterId) == null) throw new IllegalStateException("Siz bu stolda emassiz");
+        // chiqib ketgan odamlar stoldan olinadi
+        s.getPlayers().removeIf(p -> !p.isBot() && !p.getId().equals(requesterId) && !p.isConnected());
+        s.getPlayers().forEach(p -> {
+            p.setTotalScore(0); p.getHand().clear(); p.setReady(false); p.setMissedTurns(0);
+        });
+        s.setPhase(GameState.Phase.WAITING);
+        s.setRoundNumber(0);
+        s.setDealerIndex(0);
+        s.setWinnerId(null);
+        s.setResultSaved(false);
+        s.setTurnDeadline(0);
+        s.setNextRoundAt(0);
+        s.setOwnerId(requesterId);
+        s.bumpVersion();
+        broadcastLobby(s);
+        if (s.isQuick()) armQuickStart(s);
+    }
+
+    /** Ochiq (yopiq bo'lmagan) va o'rni bor stollar */
+    public synchronized List<Map<String, Object>> listTables(Integer maxPlayers, String speed) {
+        GameState.Speed sp = speed == null || speed.isBlank() ? null : parseSpeed(speed);
+        List<GameState> snapshot = new ArrayList<>(games.values());
+        return snapshot.stream()
+                .filter(g -> !g.isPrivateTable() && g.getPhase() == GameState.Phase.WAITING && !g.isFull())
+                .filter(g -> maxPlayers == null || g.getMaxPlayers() == maxPlayers)
+                .filter(g -> sp == null || g.getSpeed() == sp)
+                .sorted(Comparator.comparingLong(GameState::getCreatedAt).reversed())
+                .limit(50)
+                .map(g -> {
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("gameId", g.getGameId());
+                    m.put("players", g.getPlayers().size());
+                    m.put("maxPlayers", g.getMaxPlayers());
+                    m.put("speed", g.getSpeed().name());
+                    m.put("turnSeconds", g.getSpeed().seconds);
+                    m.put("quick", g.isQuick());
+                    m.put("owner", Optional.ofNullable(g.findPlayer(g.getOwnerId()))
+                            .map(Player::getUsername).orElse(""));
+                    return m;
+                }).toList();
+    }
+
+    // ── ichki ──
+
+    private GameState newTable(int maxPlayers, GameState.Speed speed, boolean quick) {
+        String code;
+        do { code = randomCode(6); } while (games.containsKey(code));
+        GameState s = new GameState();
+        s.setGameId(code);
+        s.setMaxPlayers(maxPlayers);
+        s.setSpeed(speed);
+        s.setQuick(quick);
+        s.setInviteKey(randomCode(10));
+        games.put(code, s);
+        log.info("Yangi stol: {} ({} o'yinchi, {}{})", code, maxPlayers, speed, quick ? ", tez o'yin" : "");
+        return s;
+    }
+
+    private void seat(GameState s, User user) {
+        Player p = new Player(user.playerId(), user.displayName());
+        p.setPhotoUrl(user.photoUrl());
+        s.getPlayers().add(p);
+        tableOf.put(user.playerId(), s.getGameId());
+        emptySince.remove(s.getGameId());
+        s.bumpVersion();
+        sendToPlayer(user.playerId(), GameMessage.of("TABLE_JOINED", s.getGameId(), buildTableData(s, true)));
+        broadcastLobby(s);
+        if (s.isQuick()) {
+            if (s.isFull()) startRound(s);
+            else armQuickStart(s);
+        }
+    }
+
+    private void armQuickStart(GameState s) {
+        if (s.getQuickStartAt() > 0) return;
+        s.setQuickStartAt(System.currentTimeMillis() + quickFillMs);
+        String id = s.getGameId();
+        long v = s.getCreatedAt();
+        scheduler.schedule(() -> quickFill(id, v), quickFillMs);
+        broadcastLobby(s);
+    }
+
+    /** Tez o'yin: vaqt tugadi — bo'sh joylar bot bilan to'ldirilib o'yin boshlanadi */
+    private synchronized void quickFill(String gameId, long createdAt) {
+        GameState s = games.get(gameId);
+        if (s == null || s.getCreatedAt() != createdAt || !s.isQuick()
+                || s.getPhase() != GameState.Phase.WAITING) return;
+        if (s.connectedHumanCount() == 0) return;
+        if (System.currentTimeMillis() + 50 < s.getQuickStartAt()) {   // vaqt surilgan
+            scheduler.schedule(() -> quickFill(gameId, createdAt), s.getQuickStartAt() - System.currentTimeMillis());
+            return;
+        }
+        while (!s.isFull()) addBotTo(s);
+        startRound(s);
+    }
+
+    private void addBotTo(GameState s) {
+        Set<String> used = new HashSet<>();
+        s.getPlayers().forEach(p -> used.add(p.getUsername()));
+        String name = Arrays.stream(BOT_NAMES).filter(n -> !used.contains(n)).findFirst()
+                .orElse("Bot " + (botCounter + 1));
+        s.getPlayers().add(Player.bot("bot-" + (++botCounter), name));
+        s.bumpVersion();
+    }
+
+    /** O'yinchini hozirgi stolidan chiqaradi */
+    private void leaveCurrent(String playerId) {
+        String gameId = tableOf.remove(playerId);
+        if (gameId == null) return;
+        GameState s = games.get(gameId);
+        if (s == null) return;
+        Player p = s.findPlayer(playerId);
+        if (p == null) return;
+
+        if (s.getPhase() == GameState.Phase.WAITING || s.getPhase() == GameState.Phase.GAME_END) {
+            s.getPlayers().remove(p);
+        } else {
+            // O'yin ketyapti — o'rniga kompyuter o'ynaydi
+            p.setConnected(false);
+        }
+        if (playerId.equals(s.getOwnerId())) {
+            s.setOwnerId(s.getPlayers().stream().filter(x -> !x.isBot() && x.isConnected())
+                    .map(Player::getId).findFirst().orElse(null));
+        }
+        log.info("[{}] {} stoldan chiqdi", gameId, p.getUsername());
+        if (s.humanCount() == 0 || (s.getPhase() != GameState.Phase.PLAYING
+                && s.getPhase() != GameState.Phase.ROUND_END && s.connectedHumanCount() == 0)) {
+            games.remove(gameId);
+            emptySince.remove(gameId);
+            log.info("[{}] stol yopildi", gameId);
+            return;
+        }
+        s.bumpVersion();
+        if (s.getPhase() == GameState.Phase.WAITING || s.getPhase() == GameState.Phase.GAME_END) broadcastLobby(s);
+        else if (s.getPhase() == GameState.Phase.PLAYING) broadcastGameState(s, "PLAYER_LEFT", Map.of("playerId", playerId));
+    }
+
+    private void requireOwner(GameState s, String requesterId) {
+        if (!Objects.equals(s.getOwnerId(), requesterId))
+            throw new IllegalStateException("Buni faqat stol egasi qila oladi");
+    }
+
+    private static int normMax(Integer m) {
+        if (m == null) return 4;
+        if (m < 2 || m > 4) throw new IllegalArgumentException("O'yinchilar soni 2–4 bo'lishi kerak");
+        return m;
+    }
+
+    private static GameState.Speed parseSpeed(String s) {
+        if (s == null || s.isBlank()) return GameState.Speed.NORMAL;
+        try { return GameState.Speed.valueOf(s.trim().toUpperCase()); }
+        catch (IllegalArgumentException e) { throw new IllegalArgumentException("Tezlik noto'g'ri: " + s); }
+    }
+
+    static String randomCode(int len) {
+        StringBuilder sb = new StringBuilder(len);
+        for (int i = 0; i < len; i++) sb.append(CODE_CHARS.charAt(RANDOM.nextInt(CODE_CHARS.length())));
+        return sb.toString();
+    }
+
+    private static String hash(String salt, String password) {
+        try {
+            byte[] d = MessageDigest.getInstance("SHA-256")
+                    .digest((salt + ":" + password).getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(d);
+        } catch (Exception e) { throw new IllegalStateException(e); }
+    }
+
+    // ══════════════════════════════════════════
+    //  11. ULANISH / UZILISH
+    // ══════════════════════════════════════════
+
+    /** Kirgan zahoti: stolda bo'lsa holat qayta yuboriladi */
+    public synchronized void onConnect(User user) {
+        String gameId = tableOf.get(user.playerId());
+        if (gameId == null) return;
+        GameState s = games.get(gameId);
+        if (s == null || s.findPlayer(user.playerId()) == null) { tableOf.remove(user.playerId()); return; }
+        reconnect(s, user.playerId());
+    }
+
+    public synchronized void onDisconnect(String playerId) {
+        String gameId = tableOf.get(playerId);
+        if (gameId == null) return;
+        GameState s = games.get(gameId);
+        if (s == null) return;
+        Player p = s.findPlayer(playerId);
+        if (p == null) return;
+        p.setConnected(false);
+        if (s.getPhase() == GameState.Phase.WAITING || s.getPhase() == GameState.Phase.GAME_END) {
+            // Kutish xonasida — 10 s ichida qaytmasa joy bo'shatiladi (sahifa yangilanishi uchun)
+            broadcastLobby(s);
+            scheduler.schedule(() -> dropIfStillAway(gameId, playerId), 10_000);
+            return;
+        }
+        log.info("[{}] {} uzildi", gameId, p.getUsername());
+        if (s.getPhase() == GameState.Phase.PLAYING)
+            broadcastGameState(s, "PLAYER_LEFT", Map.of("playerId", playerId));
+    }
+
+    private synchronized void dropIfStillAway(String gameId, String playerId) {
+        GameState s = games.get(gameId);
+        if (s == null || !gameId.equals(tableOf.get(playerId))) return;
+        if (s.getPhase() != GameState.Phase.WAITING && s.getPhase() != GameState.Phase.GAME_END) return;
+        Player p = s.findPlayer(playerId);
+        if (p != null && !p.isConnected()) leaveCurrent(playerId);
+    }
+
+    /** O'yinchi qaytdi: ulangan deb belgilash va to'liq holatni yuborish */
+    private void reconnect(GameState s, String playerId) {
+        Player p = s.findPlayer(playerId);
+        if (p == null) return;
+        p.setConnected(true);
+        p.setMissedTurns(0);
+        emptySince.remove(s.getGameId());
+        sendToPlayer(playerId, GameMessage.of("TABLE_JOINED", s.getGameId(), buildTableData(s, true)));
+        switch (s.getPhase()) {
+            case WAITING, GAME_END -> broadcastLobby(s);
+            case PLAYING -> {
+                armTimers(s);
+                Map<String, Object> m = buildStatePayload(s, p);
+                sendToPlayer(playerId, GameMessage.of("SYNC", s.getGameId(), m));
+                broadcastGameState(s, "PLAYER_BACK", Map.of("playerId", playerId));
+            }
+            case ROUND_END -> {
+                Map<String, Object> m = buildStatePayload(s, p);
+                m.put("nextRoundAt", s.getNextRoundAt());
+                m.put("totalScores", buildTotalScores(s));
+                sendToPlayer(playerId, GameMessage.of("SYNC", s.getGameId(), m));
+                // hamma chiqib ketgan paytda avtomatik raund to'xtagan bo'lishi mumkin
+                if (System.currentTimeMillis() >= s.getNextRoundAt()) {
+                    int round = s.getRoundNumber();
+                    s.setNextRoundAt(System.currentTimeMillis() + 3000);
+                    scheduler.schedule(() -> autoNextRound(s.getGameId(), round), 3000);
+                }
+            }
+        }
+    }
+
+    /** O'yinchi o'zi biror harakat qildi — "kompyuter o'ynayapti" rejimidan chiqadi */
+    private void humanActed(GameState state, String playerId) {
+        Player p = state.findPlayer(playerId);
+        if (p != null && !p.isBot()) { p.setMissedTurns(0); p.setConnected(true); }
+    }
+
+    /** "Qaytdim" tugmasi */
+    public synchronized void imBack(String gameId, String playerId) {
+        GameState s = getGame(gameId);
+        Player p = s.findPlayer(playerId);
+        if (p == null) return;
+        p.setMissedTurns(0);
+        p.setConnected(true);
+        if (s.getPhase() == GameState.Phase.PLAYING) broadcastGameState(s, "PLAYER_BACK", Map.of("playerId", playerId));
+    }
+
+    // ══════════════════════════════════════════
+    //  12. NAVBAT TAYMERI VA BOT
+    // ══════════════════════════════════════════
+
+    /**
+     * Har holat o'zgarishida: joriy navbat uchun taymer qo'yiladi.
+     *  - bot → botDelay dan keyin bitta qadam;
+     *  - uzilgan odam → 5 s kutib, o'rniga to'liq navbat o'ynaladi;
+     *  - 2 marta vaqti tugagan odam → 2 s;
+     *  - oddiy odam → stol tezligi (15/30/60 s), tugasa o'rniga o'ynaladi.
+     * Stolda ulangan odam qolmasa taymer qo'yilmaydi (o'yin pauzada).
+     */
+    private void armTimers(GameState state) {
+        long v = state.bumpVersion();
+        if (state.getPhase() != GameState.Phase.PLAYING || state.getPlayers().isEmpty()) {
+            state.setTurnDeadline(0);
+            return;
+        }
+        Player cur = state.getCurrentPlayer();
+        long delay;
+        if (cur.isBot()) delay = botDelayMs;
+        else if (!cur.isConnected()) delay = DISCONNECTED_GRACE_MS;
+        else if (cur.getMissedTurns() >= 2) delay = 2_000;
+        else delay = state.getSpeed().seconds * 1000L;
+
+        state.setTurnDeadline(cur.isBot() ? 0 : System.currentTimeMillis() + delay);
+        if (state.connectedHumanCount() == 0) return;
+        String gameId = state.getGameId();
+        scheduler.schedule(() -> onTurnTimer(gameId, v), delay + (cur.isBot() ? 0 : 250));
+    }
+
+    private synchronized void onTurnTimer(String gameId, long version) {
+        GameState s = games.get(gameId);
+        if (s == null || s.getVersion() != version || s.getPhase() != GameState.Phase.PLAYING) return;
+        Player cur = s.getCurrentPlayer();
+        if (cur.isBot()) {
+            botStep(s, cur);
+            return;
+        }
+        // Odam: vaqti tugadi — o'rniga butun navbat o'ynaladi
+        if (cur.isConnected() && cur.getMissedTurns() < 2) cur.setMissedTurns(cur.getMissedTurns() + 1);
+        log.debug("[{}] {} vaqti tugadi — avtomatik yurish", gameId, cur.getUsername());
+        sendToPlayer(cur.getId(), GameMessage.of("AUTO_MOVE", gameId, Map.of(
+                "message", "Vaqt tugadi — siz o'rningizga yurildi")));
+        for (int i = 0; i < 8; i++) {
+            if (s.getPhase() != GameState.Phase.PLAYING || s.getCurrentPlayer() != cur) break;
+            botStep(s, cur);
+        }
+    }
+
+    /** Bot (yoki odam o'rniga) bitta qoidaga mos qadam */
+    void botStep(GameState s, Player p) {
+        BotStrategy.Move m = BotStrategy.decide(s, p);
+        try {
+            switch (m.kind()) {
+                case PLAY -> doPlayCard(s, p.getId(), m.card(), m.chosenSuit());
+                case DRAW -> doDrawCard(s, p.getId());
+                case PASS -> doPassTurn(s, p.getId());
+            }
+        } catch (RuntimeException e) {
+            // Strategiya xato qilsa ham o'yin to'xtamasin: olish yoki o'tkazish
+            log.warn("[{}] bot yurishi rad etildi ({}): {}", s.getGameId(), m, e.getMessage());
+            if (!s.isCurrentPlayerDrew() || s.isPenaltyActive()) doDrawCard(s, p.getId());
+            else doPassTurn(s, p.getId());
+        }
+    }
+
+    /** Testlar uchun: joriy navbatdagi o'yinchi o'rniga bitta qadam */
+    synchronized void botStepForTest(String gameId) {
+        GameState s = getGame(gameId);
+        botStep(s, s.getCurrentPlayer());
+    }
+
+    // ══════════════════════════════════════════
+    //  13. TOZALASH
+    // ══════════════════════════════════════════
+
+    @Scheduled(fixedDelay = 30_000)
+    public synchronized void cleanup() {
+        long now = System.currentTimeMillis();
+        for (GameState s : new ArrayList<>(games.values())) {
+            if (s.connectedHumanCount() > 0) { emptySince.remove(s.getGameId()); continue; }
+            long since = emptySince.computeIfAbsent(s.getGameId(), k -> now);
+            if (now - since > EMPTY_TABLE_TTL_MS) {
+                games.remove(s.getGameId());
+                emptySince.remove(s.getGameId());
+                s.getPlayers().forEach(p -> tableOf.remove(p.getId(), s.getGameId()));
+                log.info("[{}] bo'sh stol o'chirildi", s.getGameId());
+            }
+        }
+    }
+
+    public int tableCount() { return games.size(); }
 }

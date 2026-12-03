@@ -2,69 +2,78 @@ package com.example.game108.websocket;
 
 import com.example.game108.dto.GameMessage;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
+import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
 
-import java.io.IOException;
-import java.util.*;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * O'yinchi (playerId) ↔ WebSocket ulanishi. Bitta o'yinchida bitta faol ulanish:
+ * yangi oynada ochilsa eskisi yopiladi.
+ */
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class SessionManager {
 
     private final ObjectMapper objectMapper;
 
-    // gameId → { playerId → session }
-    private final Map<String, Map<String, WebSocketSession>> gameSessions = new ConcurrentHashMap<>();
-
-    // sessionId → gameId
-    private final Map<String, String> sessionGame   = new ConcurrentHashMap<>();
+    // playerId → ulanish (bir vaqtda yozish uchun dekoratorga o'ralgan)
+    private final Map<String, WebSocketSession> byPlayer = new ConcurrentHashMap<>();
     // sessionId → playerId
-    private final Map<String, String> sessionPlayer = new ConcurrentHashMap<>();
+    private final Map<String, String> playerOf = new ConcurrentHashMap<>();
 
-    public void register(String gameId, String playerId, WebSocketSession session) {
-        gameSessions.computeIfAbsent(gameId, k -> new ConcurrentHashMap<>())
-                    .put(playerId, session);
-        sessionGame.put(session.getId(), gameId);
-        sessionPlayer.put(session.getId(), playerId);
-        log.info("Session ro'yxatdan o'tdi: {} → {}/{}", session.getId(), gameId, playerId);
+    public SessionManager(ObjectMapper objectMapper) {
+        this.objectMapper = objectMapper;
     }
 
-    public void unregister(WebSocketSession session) {
-        String gameId   = sessionGame.remove(session.getId());
-        String playerId = sessionPlayer.remove(session.getId());
-        if (gameId != null && playerId != null) {
-            Map<String, WebSocketSession> room = gameSessions.get(gameId);
-            if (room != null) room.remove(playerId);
+    public void bind(WebSocketSession raw, String playerId) {
+        WebSocketSession session = new ConcurrentWebSocketSessionDecorator(raw, 10_000, 512 * 1024);
+        WebSocketSession old = byPlayer.put(playerId, session);
+        playerOf.put(raw.getId(), playerId);
+        if (old != null && !old.getId().equals(raw.getId())) {
+            playerOf.remove(old.getId());
+            send(old, toJson(GameMessage.of("REPLACED", null,
+                    Map.of("message", "O'yin boshqa oynada ochildi"))));
+            try { old.close(CloseStatus.POLICY_VIOLATION); } catch (Exception ignored) {}
         }
-        log.info("Session o'chirildi: {}", session.getId());
+        log.debug("Ulanish: {} → {}", raw.getId(), playerId);
     }
 
-    public String getGameId(WebSocketSession session)   { return sessionGame.get(session.getId()); }
-    public String getPlayerId(WebSocketSession session) { return sessionPlayer.get(session.getId()); }
-
-    public void broadcastToGame(String gameId, GameMessage msg) {
-        Map<String, WebSocketSession> room = gameSessions.getOrDefault(gameId, Map.of());
-        String json = toJson(msg);
-        room.values().forEach(s -> send(s, json));
+    /** Ulanish yopildi. Shu o'yinchining faol ulanishi bo'lsa — playerId, aks holda null. */
+    public String unbind(WebSocketSession session) {
+        String playerId = playerOf.remove(session.getId());
+        if (playerId == null) return null;
+        WebSocketSession cur = byPlayer.get(playerId);
+        if (cur != null && cur.getId().equals(session.getId())) {
+            byPlayer.remove(playerId);
+            return playerId;
+        }
+        return null;
     }
 
-    public void sendToPlayer(String gameId, String playerId, GameMessage msg) {
-        Map<String, WebSocketSession> room = gameSessions.get(gameId);
-        if (room == null) return;
-        WebSocketSession session = room.get(playerId);
-        if (session != null) send(session, toJson(msg));
+    public String getPlayerId(WebSocketSession session) { return playerOf.get(session.getId()); }
+
+    public void sendToPlayer(String playerId, GameMessage msg) {
+        WebSocketSession s = byPlayer.get(playerId);
+        if (s != null) send(s, toJson(msg));
+    }
+
+    /** Ulanishning o'ziga javob (AUTH dan oldin ham ishlaydi) */
+    public void sendDirect(WebSocketSession session, GameMessage msg) {
+        String pid = playerOf.get(session.getId());
+        WebSocketSession s = pid != null ? byPlayer.getOrDefault(pid, session) : session;
+        send(s, toJson(msg));
     }
 
     private void send(WebSocketSession session, String json) {
         try {
             if (session.isOpen()) session.sendMessage(new TextMessage(json));
-        } catch (IOException e) {
+        } catch (Exception e) {
             log.warn("Xabar yuborishda xato: {}", e.getMessage());
         }
     }
