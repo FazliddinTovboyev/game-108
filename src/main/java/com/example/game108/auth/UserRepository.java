@@ -40,7 +40,7 @@ public class UserRepository {
     public User upsertTelegram(long telegramId, String tgUsername, String displayName, String photoUrl) {
         Optional<User> old = findByTelegramId(telegramId);
         if (old.isPresent()) {
-            jdbc.update("UPDATE users SET tg_username = ?, display_name = ?, photo_url = ?, " +
+            jdbc.update("UPDATE users SET tg_username = ?, display_name = ?, photo_url = COALESCE(?, photo_url), " +
                             "last_seen_at = CURRENT_TIMESTAMP WHERE id = ?",
                     tgUsername, displayName, photoUrl, old.get().id());
             return findById(old.get().id()).orElseThrow();

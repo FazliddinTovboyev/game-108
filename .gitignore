@@ -34,3 +34,7 @@ build/
 
 ### Lokal H2 baza ###
 data/
+
+### Lokal maxfiy sozlamalar ###
+sozlamalar-lokal.properties
+*.local.properties

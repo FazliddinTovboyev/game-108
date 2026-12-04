@@ -361,6 +361,210 @@
         .center-modal{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:150;display:none;
             align-items:center;justify-content:center;padding:1rem;}
         .center-modal.show{display:flex;}
+
+        /* ══ STOL QULAYLIKLARI ══ */
+        /* kartadagi ball (o'ng yuqori) va ta'sir (chap past) belgilari */
+        .c-pts{position:absolute;top:3px;right:4px;font-family:'Unbounded',sans-serif;font-size:.5rem;
+            font-weight:700;color:#7a6a40;background:rgba(232,184,75,.18);border-radius:6px;padding:0 3px;line-height:1.4;}
+        .c-pts.zero{color:#2e7d32;background:rgba(67,160,71,.15);}
+        .c-fx{position:absolute;bottom:3px;left:4px;font-family:'Unbounded',sans-serif;font-size:.5rem;font-weight:700;
+            border-radius:6px;padding:0 3px;line-height:1.5;color:#fff;background:#8a8a99;}
+        .c-fx.pen{background:var(--c-red);}
+        .c-fx.skip{background:#1e88e5;}
+        .c-fx.again{background:var(--c-green);}
+        .c-fx.queen{background:#8e24aa;}
+        .hand-card .c-corner.br{display:none;}
+        .playing-card .c-pts,.playing-card .c-fx{font-size:.48rem;}
+        .hand-pts{color:var(--c-muted);}
+        .hand-pts b{color:var(--c-text);}
+        /* Olaman / Pas */
+        .act-btn{display:none;padding:.5rem 1.1rem;border-radius:22px;cursor:pointer;white-space:nowrap;
+            font-family:'Unbounded',sans-serif;font-size:.68rem;font-weight:700;letter-spacing:.03em;
+            animation:popIn .25s cubic-bezier(.175,.885,.32,1.275);}
+        .act-btn.show{display:inline-block;}
+        .act-draw{background:linear-gradient(135deg,#c49a2a,#e8b84b);color:#1a0e00;border:none;
+            box-shadow:0 4px 14px rgba(232,184,75,.3);}
+        .act-draw.pen{background:linear-gradient(135deg,#c62828,#ef5350);color:#fff;box-shadow:0 4px 14px rgba(229,57,53,.35);}
+        .act-pass{background:rgba(229,57,53,.12);border:1px solid var(--c-red);color:var(--c-red2);}
+        .act-btn:active{transform:scale(.96);}
+        /* yurishlar lentasi */
+        .move-log{display:flex;justify-content:center;gap:.35rem;flex-wrap:nowrap;overflow:hidden;
+            min-height:24px;flex-shrink:0;padding:0 .3rem;}
+        .ml-item{display:flex;align-items:center;gap:.3rem;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.06);
+            border-radius:14px;padding:.15rem .55rem .15rem .2rem;font-size:.7rem;white-space:nowrap;
+            animation:toastIn .25s ease;max-width:46vw;overflow:hidden;}
+        .ml-item:nth-child(2){opacity:.7;}
+        .ml-item:nth-child(3){opacity:.45;}
+        .ml-item:nth-child(n+4){display:none;}
+        .ml-av{width:18px;height:18px;border-radius:50%;background:#2a2230;display:flex;align-items:center;
+            justify-content:center;font-size:.6rem;overflow:hidden;flex-shrink:0;}
+        .ml-av img{width:100%;height:100%;object-fit:cover;}
+        .ml-card{font-weight:700;background:var(--c-card);color:#1a1a1a;border-radius:4px;padding:0 .25rem;}
+        .ml-card.r{color:var(--c-red);}
+        .ml-fx{font-weight:700;color:var(--c-red2);}
+        .ml-fx.skip{color:#64b5f6;}
+        .ml-fx.again{color:#81c784;}
+        .ml-fx.draw{color:var(--c-muted);font-weight:400;}
+        @media(min-width:900px){
+            .move-log{position:fixed;left:.8rem;top:4rem;flex-direction:column;align-items:flex-start;z-index:20;}
+            .ml-item:nth-child(n+4){display:flex;}
+            .ml-item:nth-child(n+7){display:none;}
+            .ml-item{max-width:240px;}
+        }
+        /* raund oxiri: har o'yinchining qolgan kartalari */
+        .sr-row{padding:.35rem 0;border-bottom:1px solid rgba(255,255,255,.04);}
+        .sr-row:last-child{border-bottom:none;}
+        .sr-top{display:flex;justify-content:space-between;align-items:center;font-size:.85rem;}
+        .sr-cards{display:flex;gap:2px;flex-wrap:wrap;margin-top:.25rem;}
+        .sr-cards .mhm-card{width:24px;height:34px;font-size:.5rem;}
+        .sr-cards .mhm-card.nine{opacity:.5;}
+        .sr-empty{font-size:.7rem;color:var(--c-green);margin-top:.15rem;}
+
+        /* ══ RAUND OXIRI — STOLNING O'ZIDA ══ */
+        .center{position:relative;}
+        .g-table.re .deck-wrap,.g-table.re .top-wrap{opacity:.25;filter:grayscale(.6);pointer-events:none;transition:opacity .4s;}
+        .re-panel{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;
+            flex-direction:column;align-items:center;gap:.35rem;min-width:210px;max-width:88vw;
+            background:rgba(14,12,18,.88);border:1px solid var(--c-border);border-radius:16px;
+            padding:.8rem 1rem .7rem;box-shadow:0 10px 40px rgba(0,0,0,.5);backdrop-filter:blur(4px);
+            animation:popIn .3s cubic-bezier(.175,.885,.32,1.275);}
+        .g-table.re .re-panel{display:flex;}
+        .re-title{font-family:'Unbounded',sans-serif;font-size:.8rem;font-weight:700;color:var(--c-gold);text-align:center;}
+        .re-sub{font-size:.78rem;color:var(--c-text);text-align:center;}
+        .re-sub b.pos{color:var(--c-red2);}
+        .re-sub b.neg,.re-sub b.zero{color:var(--c-green);}
+        .re-count{font-size:.68rem;color:var(--c-muted);text-align:center;min-height:1em;}
+        .re-btns{display:flex;gap:.4rem;margin-top:.2rem;width:100%;}
+        .re-btns .btn{margin:0;padding:.55rem .8rem;font-size:.65rem;}
+        .re-ready{flex:1;}
+        .re-more{width:auto;flex:0 0 auto;}
+        /* raqib joyida ochilgan kartalar */
+        .g-table.re .opp{opacity:1;}
+        .opp-av-wrap{position:relative;}
+        .opp-crown{position:absolute;top:-15px;left:50%;transform:translateX(-50%) rotate(-8deg);font-size:.95rem;
+            filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));animation:popIn .4s .2s both;}
+        .opp-pts{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);white-space:nowrap;
+            font-family:'Unbounded',sans-serif;font-size:.55rem;font-weight:700;padding:1px 6px;border-radius:10px;
+            background:var(--c-red);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4);animation:popIn .3s .15s both;}
+        .opp-pts.good{background:var(--c-green);}
+        .opp-hand.open{max-width:170px;margin-top:.4rem;flex-wrap:nowrap;}
+        .open-card{width:30px;height:44px;border-radius:4px;background:var(--c-card);margin-left:-12px;
+            border:1px solid rgba(0,0,0,.2);box-shadow:-1px 1px 3px rgba(0,0,0,.45);
+            display:flex;flex-direction:column;align-items:flex-start;padding:1px 2px;line-height:1;
+            font-family:'Unbounded',sans-serif;font-size:.58rem;font-weight:700;color:#1a1a1a;
+            animation:flipIn .35s both;}
+        .open-card:first-child{margin-left:0;}
+        .open-card.r{color:var(--c-red);}
+        .open-card.nine{filter:brightness(.75);}
+        .open-card span{font-size:.62rem;}
+        @keyframes flipIn{from{transform:rotateY(90deg);opacity:.3;}to{transform:rotateY(0);opacity:1;}}
+        .opp-empty{font-size:.6rem;color:var(--c-green);margin-top:.3rem;}
+        /* o'zimning natijam */
+        .hand-pts .rpos{color:var(--c-red2);}
+        .hand-pts .rgood{color:var(--c-green);}
+        .g-table.re .hand-card{cursor:default;}
+
+        /* ══ KARTALAR — o'z dizaynimiz (katta, haqiqiy kartaga o'xshash) ══ */
+        :root{--cw:78px;}
+        @media(max-width:380px){:root{--cw:68px;}}
+        @media(min-width:601px){:root{--cw:92px;}}
+        .pc{position:relative;width:var(--cw);height:calc(var(--cw)*1.45);border-radius:calc(var(--cw)*.09);
+            background:linear-gradient(160deg,#fffdf7 0%,#f6efe0 100%);border:1px solid rgba(0,0,0,.2);
+            box-shadow:0 3px 10px rgba(0,0,0,.35);font-size:calc(var(--cw)*.16);overflow:hidden;color:#1d1d26;
+            -webkit-user-select:none;user-select:none;flex-shrink:0;line-height:1;}
+        .pc.red{color:#d32f2f;}
+        .pc::after{content:'';position:absolute;inset:3px;border-radius:calc(var(--cw)*.07);
+            border:1px solid rgba(0,0,0,.06);pointer-events:none;}
+        .pc-idx{position:absolute;top:.28em;left:.3em;display:flex;flex-direction:column;align-items:center;z-index:2;}
+        .pc-idx b{font-family:'Unbounded',sans-serif;font-size:1.12em;font-weight:700;letter-spacing:-.05em;}
+        .pc-idx i{font-style:normal;font-size:.95em;margin-top:.08em;}
+        .pc-idx.br{top:auto;left:auto;bottom:.28em;right:.3em;transform:rotate(180deg);}
+        .pc-pt{position:absolute;top:.34em;right:.36em;font-family:'Unbounded',sans-serif;font-size:.5em;font-weight:700;
+            color:#7d6c3e;background:rgba(232,184,75,.22);border-radius:.6em;padding:.1em .35em;z-index:2;}
+        .pc-pt.z{color:#2e7d32;background:rgba(67,160,71,.16);}
+        .pc-fx{position:absolute;bottom:.38em;left:.34em;font-family:'Unbounded',sans-serif;font-size:.48em;font-weight:700;
+            color:#fff;border-radius:.6em;padding:.15em .4em;z-index:2;background:#8a8a99;}
+        .pc-fx.pen{background:#d32f2f;}.pc-fx.skip{background:#1e88e5;}.pc-fx.again{background:#43a047;}.pc-fx.queen{background:#8e24aa;}
+        .pc-pips{position:absolute;top:15%;bottom:15%;left:27%;right:27%;}
+        .pip{position:absolute;transform:translate(-50%,-50%);font-size:1.22em;}
+        .pip.f{transform:translate(-50%,-50%) rotate(180deg);}
+        .pc-ace{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:3.1em;}
+        .pc-ace::before{content:'';position:absolute;width:1.3em;height:1.3em;border-radius:50%;
+            border:.06em solid currentColor;opacity:.15;}
+        .pc-ace::after{content:'';position:absolute;width:1.05em;height:1.05em;border-radius:50%;
+            background:currentColor;opacity:.05;}
+        .pc-court{position:absolute;top:13%;bottom:13%;left:19%;right:19%;border:.09em solid currentColor;border-radius:.35em;
+            display:flex;flex-direction:column;overflow:hidden;
+            background:linear-gradient(180deg,rgba(232,184,75,.22),rgba(232,184,75,.08) 50%,rgba(232,184,75,.22));}
+        .pc-court .half{flex:1;display:flex;align-items:center;justify-content:center;gap:.05em;font-size:1.75em;
+            font-variant-emoji:text;}
+        .pc-court .half small{font-size:.5em;align-self:flex-start;margin-top:.35em;}
+        .pc-court .half.f{transform:rotate(180deg);border-bottom:.04em dashed currentColor;}
+        .pc-back{background:linear-gradient(145deg,#1e40a8,#2a5acc);border:1px solid rgba(255,255,255,.35);}
+        .pc-back::after{inset:5px;border:1.5px solid rgba(255,255,255,.18);
+            background:repeating-linear-gradient(45deg,rgba(255,255,255,.06) 0 2px,transparent 2px 8px),
+                       repeating-linear-gradient(-45deg,rgba(255,255,255,.06) 0 2px,transparent 2px 8px);}
+        /* deka va maydon — katta */
+        .deck-face,.deck-shadow{width:var(--cw);height:calc(var(--cw)*1.45);}
+        .deck-pattern{width:76%;height:82%;}
+        .pile{position:relative;width:var(--cw);height:calc(var(--cw)*1.45);}
+        .pile-card{position:absolute;left:0;top:0;transition:filter .3s;}
+        .pile-card:not(:last-child){filter:brightness(.93);}
+        .pile-card .pc{box-shadow:0 4px 14px rgba(0,0,0,.45);}
+        .pile-card.drop{animation:pileDrop .3s ease-out;}
+        @keyframes pileDrop{from{scale:1.18;opacity:0;}to{scale:1;opacity:1;}}
+        .fly{position:fixed;left:0;top:0;z-index:300;pointer-events:none;will-change:transform;}
+        .fly .pc{box-shadow:0 12px 30px rgba(0,0,0,.55);}
+        /* navbat yo'nalishi */
+        .dir-arcs{position:absolute;left:50%;top:50%;width:min(360px,94%);height:calc(var(--cw)*1.45 + 96px);
+            transform:translate(-50%,-50%);pointer-events:none;z-index:0;overflow:visible;}
+        .dir-arcs path{fill:none;stroke:rgba(255,255,255,.13);stroke-width:3;stroke-linecap:round;}
+        .center>.deck-wrap,.center>.top-wrap{z-index:1;}
+        /* qo'l — yelpig'ich */
+        .hand{flex-wrap:nowrap;gap:0;padding:.9rem .4rem .9rem;min-height:calc(var(--cw)*1.45 + 26px);
+            align-items:flex-end;overflow:visible;}
+        .hand .hand-card.pc{width:var(--cw);height:calc(var(--cw)*1.45);display:block;margin-left:var(--ov,0px);
+            border-radius:calc(var(--cw)*.09);border:1px solid rgba(0,0,0,.2);
+            transform:translateY(calc(var(--ty,0px) + var(--lift,0px))) rotate(var(--rot,0deg));transform-origin:50% 130%;
+            transition:transform .2s cubic-bezier(.2,.8,.3,1),filter .2s,box-shadow .2s;animation:none;
+            box-shadow:-3px 3px 10px rgba(0,0,0,.35);}
+        .hand .hand-card.pc.playable{--lift:-14px;border-color:var(--c-gold);
+            box-shadow:-3px 3px 10px rgba(0,0,0,.35),0 0 0 2px var(--c-gold),0 0 18px rgba(232,184,75,.35);}
+        .hand .hand-card.pc.dull{opacity:1;filter:brightness(.6) saturate(.55);}
+        .hand .hand-card.pc:active{transform:translateY(calc(var(--ty,0px) + var(--lift,0px) - 6px)) rotate(var(--rot,0deg));}
+        @media(min-width:601px){
+            .hand .hand-card.pc:hover{transform:translateY(calc(var(--ty,0px) + var(--lift,0px) - 8px)) rotate(var(--rot,0deg));box-shadow:var(--shadow-hover);}
+            .hand .hand-card.pc.playable:hover{--lift:-28px;box-shadow:var(--shadow-hover),0 0 0 2px var(--c-gold),0 0 24px rgba(232,184,75,.35);}
+        }
+        .hand .hand-card.pc.new{animation:fromDeck .5s cubic-bezier(.2,.8,.3,1) backwards;}
+        @keyframes fromDeck{from{translate:var(--fx,0px) var(--fy,-120px);scale:.8;opacity:.3;}to{translate:0 0;scale:1;opacity:1;}}
+        /* raqib kartalari — yopiq yelpig'ich va soni */
+        .opp-fan{position:relative;width:46px;height:34px;margin-top:.1rem;}
+        .opp-fan .bk{position:absolute;left:13px;top:3px;width:20px;height:29px;border-radius:3px;
+            background:linear-gradient(145deg,#1e40a8,#2a5acc);border:1px solid rgba(255,255,255,.4);
+            box-shadow:0 1px 3px rgba(0,0,0,.4);transform-origin:50% 100%;}
+        .opp-cnt{position:absolute;right:-4px;bottom:-3px;min-width:17px;text-align:center;
+            font-family:'Unbounded',sans-serif;font-size:.56rem;font-weight:700;color:#fff;
+            background:var(--c-red);border-radius:9px;padding:1px 4px;box-shadow:0 1px 4px rgba(0,0,0,.4);}
+        .opp-cnt.zero{background:var(--c-green);}
+
+        #s-game .g-table{align-self:stretch;width:100%;}
+        /* ══ NAVBAT VAQTI — avatar atrofidagi halqa (asta-sekin kamayadi) ══ */
+        .turn-timer{display:none;}
+        .tring{position:absolute;inset:-5px;border-radius:50%;display:none;pointer-events:none;
+            background:conic-gradient(var(--tc,#43a047) calc(var(--p,1)*360deg),rgba(255,255,255,.1) 0);
+            -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3.5px));
+                    mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3.5px));
+            transition:--tc .3s;}
+        .opp.active .tring,.me-av.active .tring{display:block;}
+        .tring.low{animation:ringPulse .5s ease-in-out infinite alternate;}
+        @keyframes ringPulse{from{filter:none;}to{filter:drop-shadow(0 0 5px #e53935) brightness(1.3);}}
+        .opp.active .opp-avatar{border-color:transparent;box-shadow:none;}
+        .me-av{position:relative;width:34px;height:34px;flex-shrink:0;}
+        .me-av-in{width:100%;height:100%;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;
+            background:linear-gradient(135deg,#1a1620,#2a2230);border:2px solid var(--c-border);font-size:.85rem;font-weight:700;color:var(--c-gold);}
+        .me-av-in img{width:100%;height:100%;object-fit:cover;}
+        .me-av.active .me-av-in{border-color:transparent;}
     </style>
 </head>
 <body>
@@ -376,6 +580,9 @@
         <div class="lobby-card">
             <h2>Kirish</h2>
             <div id="loginTg" style="display:none">
+                <button class="btn btn-gold" id="btnTgLogin" onclick="doBotLogin()">✈ Telegram orqali kirish</button>
+                <div class="muted" id="tgWaiting" style="display:none;text-align:center;margin:.4rem 0">
+                    Botda <b>Start</b> bosing — sahifa o'zi kiradi…</div>
                 <div class="tg-box" id="tgWidget"></div>
                 <div class="divider" id="loginOr">yoki</div>
             </div>
@@ -465,7 +672,8 @@
             <div class="muted" style="text-align:center">Stol kodi</div>
             <div class="code-big" id="wCode">—</div>
             <div class="wait-meta" id="wMeta"></div>
-            <div class="btn-row">
+            <button class="btn btn-gold" style="margin-top:.2rem" onclick="shareInvite()">👥 Do'stlarni taklif qilish</button>
+            <div class="btn-row" style="margin-top:.5rem">
                 <button class="btn btn-outline" onclick="copyInvite()">🔗 Havolani nusxalash</button>
                 <button class="btn btn-outline" onclick="shareTelegram()">✈ Telegram'da</button>
             </div>
@@ -504,24 +712,41 @@
 
     <div class="g-table">
         <div class="opponents" id="opponents"></div>
+        <div class="move-log" id="moveLog"></div>
         <div class="center">
+            <svg class="dir-arcs" viewBox="0 0 300 200" aria-hidden="true">
+                <defs><marker id="dirAh" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+                    <path d="M0 0L10 5L0 10z" style="fill:rgba(255,255,255,.2);stroke:none"/></marker></defs>
+                <path d="M78 26 Q150 2 222 26" marker-end="url(#dirAh)"/>
+                <path d="M222 174 Q150 198 78 174" marker-end="url(#dirAh)"/>
+            </svg>
             <div class="deck-wrap" onclick="doDraw()" title="Karta olish">
                 <div class="deck-shadow"></div><div class="deck-shadow"></div>
                 <div class="deck-face"><div class="deck-pattern"></div></div>
                 <div class="deck-count" id="deckCount">36 ta</div>
             </div>
             <div class="top-wrap">
-                <div class="playing-card" id="topCard">
-                    <span style="color:var(--c-muted);font-size:.7rem">Maydon</span>
-                </div>
+                <div class="pile" id="pile"></div>
                 <div class="penalty-tag" id="penaltyTag">+0</div>
                 <div class="suit-tag" id="suitTag"></div>
+            </div>
+            <!-- raund oxiri: stol ustidagi kichik panel (kartalar o'yinchilar joyida ochiladi) -->
+            <div class="re-panel" id="rePanel">
+                <div class="re-title" id="reTitle">Raund tugadi</div>
+                <div class="re-sub" id="reSub"></div>
+                <div class="re-count" id="reCount"></div>
+                <div class="re-btns">
+                    <button class="btn btn-gold re-ready" id="reReady" onclick="reReady()">Tayyor</button>
+                    <button class="btn btn-outline re-more" onclick="reDetails()" title="Batafsil hisob">📋</button>
+                </div>
             </div>
         </div>
         <div class="player-section">
             <div class="player-bar">
+                <span class="me-av" id="meAv"><span class="me-av-in" id="meAvIn"></span><span class="tring"></span></span>
                 <span class="player-name" id="myName">—</span>
                 <span class="player-score">Ball: <b id="myScore">0</b></span>
+                <span class="hand-pts" id="handPts" title="Raund hozir tugasa qo'lingizdagi kartalar shuncha ball beradi (9 lar hisoblanmaydi)">Qo'lda: <b>0</b></span>
             </div>
             <div class="hand" id="myHand">
                 <span style="color:var(--c-muted);font-size:.82rem">Kartalar kutilmoqda…</span>
@@ -530,8 +755,9 @@
     </div>
 
     <div class="turn-bar">
+        <button class="act-btn act-draw" id="drawBtn" onclick="doDraw()">🂠 Olaman</button>
         <div class="turn-pill" id="turnPill">Kutilmoqda…</div>
-        <button class="btn-pass" id="passBtn" onclick="doPass()">Yo'q →</button>
+        <button class="act-btn act-pass" id="passBtn" onclick="doPass()">Pas →</button>
     </div>
     <div class="scoreboard"><h4>Hisoblar</h4><div id="scList"></div></div>
 </div>
@@ -587,6 +813,25 @@
 <script>
     const SUIT_SYM={SPADES:'♠',HEARTS:'♥',DIAMONDS:'♦',CLUBS:'♣'};
     const RANK_LBL={SIX:'6',SEVEN:'7',EIGHT:'8',NINE:'9',TEN:'10',JACK:'J',QUEEN:'Q',KING:'K',ACE:'A'};
+    // raund oxirida qo'lda qolgan karta balli (9 — 0 ball)
+    const RANK_PTS={SIX:6,SEVEN:7,EIGHT:8,NINE:0,TEN:10,JACK:2,QUEEN:3,KING:4,ACE:11};
+    // karta ta'siri: [matn, css sinfi, izoh]
+    function cardFx(suit,rank){
+        if(rank==='SIX')  return ['+1','pen','Keyingi o\'yinchi 1 ta karta oladi (6 bilan javob berish mumkin)'];
+        if(rank==='SEVEN')return ['+2','pen','Keyingi o\'yinchi 2 ta karta oladi (7 bilan javob berish mumkin)'];
+        if(rank==='KING'&&suit==='SPADES')return ['+4','pen','Keyingi o\'yinchi 4 ta karta oladi'];
+        if(rank==='ACE')  return ['⊘','skip','Keyingi o\'yinchi navbatini o\'tkazib yuboradi'];
+        if(rank==='EIGHT')return ['↻','again','Yana yurasiz'];
+        if(rank==='QUEEN')return ['♠♥','queen','Istalgan kartaga yuriladi, mast tanlaysiz'];
+        return null;
+    }
+    function handPoints(hand){return (hand||[]).reduce((s,c)=>s+(RANK_PTS[c.rank]||0),0);}
+    function miniCardsHtml(hand){
+        return (hand||[]).map(c=>{
+            const isR=c.suit==='HEARTS'||c.suit==='DIAMONDS';
+            return `<div class="mhm-card ${isR?'r':'b'} ${c.rank==='NINE'?'nine':''}">${RANK_LBL[c.rank]||'?'}<span>${SUIT_SYM[c.suit]||'?'}</span></div>`;
+        }).join('');
+    }
     const SPEED_LBL={FAST:'Tez · 15 s',NORMAL:'Oddiy · 30 s',SLOW:'Sekin · 60 s'};
     const TOKEN_KEY='g108_token';
 
@@ -652,7 +897,9 @@
         if(c.telegramLogin&&c.botUsername&&!tgApp()){
             document.getElementById('loginTg').style.display='';
             const box=document.getElementById('tgWidget');
-            if(!box.firstChild){
+            // Login Widget faqat BotFather'da /setdomain qilingan https domenda ishlaydi
+            box.style.display=location.protocol==='https:'?'':'none';
+            if(location.protocol==='https:'&&!box.firstChild){
                 const s=document.createElement('script');
                 s.async=true;s.src='https://telegram.org/js/telegram-widget.js?22';
                 s.setAttribute('data-telegram-login',c.botUsername);
@@ -664,6 +911,25 @@
             }
         }
         if(!c.guestLogin&&!c.telegramLogin)document.getElementById('loginMsg').textContent='Kirish sozlanmagan';
+    }
+    // Bot orqali kirish: t.me/BOT?start=login_KOD → Start → sahifa holatni so'rab turadi
+    let botLoginTimer=null;
+    async function doBotLogin(){
+        let r;
+        try{r=await api('/api/auth/bot-login',{});}catch(e){toast('⚠ '+e.message,'penalty');return;}
+        window.open(r.url,'_blank','noopener');
+        const wait=document.getElementById('tgWaiting');
+        wait.style.display='';
+        clearInterval(botLoginTimer);
+        const until=Date.now()+10*60*1000;
+        botLoginTimer=setInterval(async()=>{
+            if(Date.now()>until){clearInterval(botLoginTimer);wait.style.display='none';return;}
+            try{
+                const s=await api('/api/auth/bot-login/'+encodeURIComponent(r.code));
+                if(s.status==='OK'){clearInterval(botLoginTimer);wait.style.display='none';loggedIn(s);}
+                else if(s.status==='EXPIRED'){clearInterval(botLoginTimer);wait.style.display='none';toast('Havola eskirdi, qayta bosing','penalty');}
+            }catch(e){}
+        },1500);
     }
     async function onTgAuth(user){
         try{loggedIn(await api('/api/auth/telegram-widget',user));}
@@ -728,10 +994,10 @@
             case 'AUTO_MOVE':      toast('⏱ '+d.message,'info');break;
             case 'TURN_PASSED':
                 G.canPass=false;applyState(d);
-                toast(`${d.playerId===G.playerId?'Siz':nameOf(d.playerId)} navbatni o'tkazdi`);
+                logMove(d.playerId,'<span class="ml-fx draw">pas</span>');
                 break;
             case 'DECK_RESHUFFLED':toast('🔄 Deka qayta aralashtirilyapti…','info');break;
-            case 'DECK_EMPTY':     applyState(d);toast('Deka bo\'sh! Navbat o\'tkazildi.','penalty');break;
+            case 'DECK_EMPTY':     applyState(d);logMove(d.playerId,'<span class="ml-fx draw">deka bo&#39;sh — pas</span>');toast('Deka bo\'sh! Navbat o\'tkazildi.','penalty');break;
             case 'REPLACED':       G.replaced=true;toast(d.message,'penalty');wsStatus('err','Boshqa oynada');break;
             case 'ERROR':          onError(d.message||'Xato');break;
         }
@@ -880,8 +1146,23 @@
         try{await navigator.clipboard.writeText(link);toast('Havola nusxalandi ✓','win');}
         catch(e){prompt('Havolani nusxalang:',link);}
     }
+    // telefonda tizimning "Ulashish" oynasi (Telegram, WhatsApp, SMS ...), bo'lmasa — havolani nusxalash
+    async function shareInvite(){
+        const t=G.table,link=inviteLink();
+        const text=`108 o'ynaymizmi? Stol: ${t?t.gameId:''}`;
+        const app=tgApp();
+        if(app&&app.initData){shareTelegram();return;}
+        if(navigator.share){
+            try{await navigator.share({title:'108 karta o\'yini',text,url:link});return;}
+            catch(e){if(e&&e.name==='AbortError')return;}
+        }
+        copyInvite();
+    }
     function shareTelegram(){
-        const url='https://t.me/share/url?url='+encodeURIComponent(inviteLink())+'&text='+encodeURIComponent('108 o\'ynaymizmi? Stol: '+(G.table?.gameId||''));
+        const t=G.table,bot=G.config&&G.config.botUsername;
+        // bot bo'lsa — bot orqali taklif (Telegram ichida to'g'ri stolga ochiladi)
+        const link=bot&&t?`https://t.me/${bot}?start=stol_${t.gameId}${t.inviteKey?'_'+t.inviteKey:''}`:inviteLink();
+        const url='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent('108 o\'ynaymizmi? Stol: '+(G.table?.gameId||''));
         const app=tgApp();
         if(app&&app.openTelegramLink)app.openTelegramLink(url);else window.open(url,'_blank','noopener');
     }
@@ -893,36 +1174,55 @@
     // ══ O'YIN ══
     function onRoundStarted(d){
         syncClock(d);
-        G.canPass=false;G.phase='PLAYING';
+        G.canPass=false;G.phase='PLAYING';G.lastHands=null;G.roundWinnerId=null;clearMoveLog();hideRoundTable();
+        G.pile=[];G.handKeys=new Set();
         document.getElementById('roundOverlay').classList.remove('show');
         applyState(d);showScreen('s-game');
         document.getElementById('hRoom').textContent=G.gameId;
         document.getElementById('myName').textContent=G.me?G.me.name:'';
         toast(`Raund ${d.roundNumber} boshlandi! 🃏`,'win');
+        requestAnimationFrame(dealToOpponents);
     }
     function onSync(d){
         syncClock(d);
-        G.phase=d.phase;
+        G.phase=d.phase;G.pile=[];
         applyState(d);showScreen('s-game');
         document.getElementById('myName').textContent=G.me?G.me.name:'';
         if(d.phase==='ROUND_END'){
             G.nextRoundAt=d.nextRoundAt||0;
-            showRoundBox('⏸','Raund tugadi','Keyingi raund kutilmoqda',null,d.totalScores||{},false);
-        }
+            G.lastHands=d.hands||null;G.lastRoundScores=d.roundScores||null;
+            G.roundWinnerId=d.winnerId||null;G.lastTotals=d.totalScores||{};
+            showRoundTable();
+        }else hideRoundTable();
     }
     function onStateUpdate(d,reason){
         syncClock(d);
         if(reason==='played'||reason==='penalty') G.canPass=false;
         if(d.currentPlayerId&&d.currentPlayerId!==G.currentPlayerId) G.canPass=false;
+        // animatsiyalar: yurilgan karta o'yinchi joyidan maydonga uchadi, olingan karta dekadan raqibga
+        if(reason==='played'&&d.cardSuit){
+            let from=null,fromRot=0;
+            if(d.playerId===G.playerId){
+                const he=document.querySelector(`#myHand .hand-card[data-suit="${d.cardSuit}"][data-rank="${d.cardRank}"]`);
+                if(he){from=he.getBoundingClientRect();fromRot=parseFloat(he.style.getPropertyValue('--rot'))||0;}
+                else from=G.lastPlayRect||document.getElementById('myHand').getBoundingClientRect();
+                G.lastPlayRect=null;
+            }else from=oppRect(d.playerId);
+            if(!G.pile)G.pile=[];
+            pushPile(d.cardSuit,d.cardRank,from,fromRot);
+        }
+        if((reason==='drawn'||reason==='penalty')&&d.playerId!==G.playerId){
+            const r=oppRect(d.playerId);if(r)flyBacks(r,reason==='penalty'?(d.count||1):1);
+        }
         applyState(d);
         if(reason==='drawn'&&d.playerId===G.playerId&&d.canPass){
             G.canPass=true;renderPassBtn();
-            toast('Karta oldingiz. Yuring yoki "Yo\'q" bosing.');
+            toast('Karta oldingiz. Yuring yoki "Pas" bosing.');
         }
-        if(reason==='played'){
-            toast(`${d.playerId===G.playerId?'Siz':nameOf(d.playerId)}: ${d.card} yurdi`);
-        }
+        if(reason==='played') logMove(d.playerId,logCard(d.cardSuit,d.cardRank));
+        if(reason==='drawn')  logMove(d.playerId,'<span class="ml-fx draw">karta oldi</span>');
         if(reason==='penalty'){
+            logMove(d.playerId,`<span class="ml-fx">+${d.count} jarima oldi</span>`);
             toast(`${d.playerId===G.playerId?'Siz':nameOf(d.playerId)} +${d.count} jarima karta oldi! 🔴`,'penalty');
         }
         if(reason==='left'&&d.playerId!==G.playerId)toast(`${nameOf(d.playerId)} uzildi — o'rniga kompyuter o'ynaydi`,'info');
@@ -930,7 +1230,7 @@
     }
     function onCardDrawnYou(d){
         G.myHand.push({display:d.card,suit:d.cardSuit,rank:d.cardRank});
-        renderHand();
+        renderHand();renderHandPts();
     }
     function onReset107(d){
         toast(`${d.playerId===G.playerId?'Siz':d.username} 107 → 0 ga qaytdi! 🔄`,'info');
@@ -946,14 +1246,31 @@
             return `<div class="score-item"><span class="si-name">${esc(nm)}</span><span class="si-val ${cls}">${sign}${pts} ball</span></div>`;
         }).join('');
     }
+    // raund oxiri: har o'yinchi, uning qolgan kartalari va olgan bali
+    function handRows(roundScores,hands){
+        const ids=G.players.map(p=>p.id).filter(id=>id in roundScores);
+        ids.sort((a,b)=>roundScores[a]-roundScores[b]);
+        return ids.map(id=>{
+            const pts=roundScores[id],h=hands[id]||[];
+            const cls=pts<0?'neg':pts===0?'zero':'';
+            const nm=(id===G.playerId?'★ ':'')+nameOf(id);
+            return `<div class="sr-row"><div class="sr-top"><span class="si-name">${esc(nm)}</span><span class="si-val ${cls}">${pts>0?'+':''}${pts} ball</span></div>
+      ${h.length?`<div class="sr-cards">${miniCardsHtml(h)}</div>`:'<div class="sr-empty">✓ Kartasi qolmadi</div>'}</div>`;
+        }).join('');
+    }
     function showRoundBox(emoji,title,sub,roundScores,totals,gameOver){
         document.getElementById('rEmoji').textContent=emoji;
         document.getElementById('rTitle').textContent=title;
         document.getElementById('rSub').textContent=sub;
-        buildMyHandModal('myHandInRoundModal',false);
-        document.getElementById('rScores').innerHTML=roundScores
-            ?scoreRows(roundScores,false,true)+'<div class="mhm-label" style="margin-top:.6rem">Jami</div>'+scoreRows(totals,true,false)
-            :scoreRows(totals,true,false);
+        const hands=G.lastHands;
+        // barcha qo'llar kelgan bo'lsa — har o'yinchining kartalari ro'yxatda, alohida "mening kartalarim" shart emas
+        if(hands)document.getElementById('myHandInRoundModal').innerHTML='';
+        else buildMyHandModal('myHandInRoundModal',false);
+        const rs=roundScores||G.lastRoundScores;
+        let html='';
+        if(hands&&rs)html='<div class="mhm-label">Raund natijasi</div>'+handRows(rs,hands)+'<div class="mhm-label" style="margin-top:.6rem">Jami</div>';
+        else if(rs)html=scoreRows(rs,false,true)+'<div class="mhm-label" style="margin-top:.6rem">Jami</div>';
+        document.getElementById('rScores').innerHTML=html+scoreRows(totals,true,false);
         const next=document.getElementById('nextBtn'),menu=document.getElementById('menuBtn');
         if(gameOver){
             const t=G.table,canNew=t&&(t.ownerId===G.playerId||t.quick);
@@ -975,17 +1292,50 @@
         G.scores=d.totalScores||{};if(d.players)G.players=d.players;renderScoreboard();
         if(d.myHand!==undefined)G.myHand=d.myHand;
         G.nextRoundAt=d.nextRoundAt||0;
+        G.lastHands=d.hands||null;G.lastRoundScores=d.roundScores||null;
+        G.roundWinnerId=d.winnerId||null;G.lastTotals=d.totalScores||{};
         if(d.gameOver)return; // GAME_END keladi
-        const isW=d.winnerId===G.playerId;const ws=d.winnerScore||0;
-        showRoundBox(isW?(ws<0?'🃏':'🏆'):'😔',isW?'Siz G\'olib Bo\'ldingiz!':'Raund Tugadi',
-            `G'olib: ${d.winnerName}`,d.roundScores,d.totalScores,false);
+        showRoundTable();
     }
+    // Raund oxiri — alohida oyna emas: kartalar har o'yinchining joyida ochiladi,
+    // stol o'rtasida kichik panel (g'olib, mening balim, taymer, «Tayyor»)
+    function showRoundTable(){
+        G.canPass=false;
+        document.querySelector('#s-game .g-table').classList.add('re');
+        document.getElementById('roundOverlay').classList.remove('show');
+        const wid=G.roundWinnerId,isW=wid===G.playerId;
+        const rs=G.lastRoundScores||{};
+        document.getElementById('reTitle').textContent=!wid?'⏸ Raund tugadi':isW?'🏆 Siz g\'olib bo\'ldingiz!':`👑 G'olib: ${nameOf(wid)}`;
+        const my=rs[G.playerId];
+        const me=G.players.find(p=>p.id===G.playerId);
+        const total=me?.totalScore??G.scores[G.playerId]??0;
+        document.getElementById('reSub').innerHTML=my===undefined?`Jami: <b>${total}</b>`
+            :`Siz: <b class="${my>0?'pos':my<0?'neg':'zero'}">${my>0?'+':''}${my}</b> · Jami: <b>${total}</b>`;
+        const btn=document.getElementById('reReady');
+        btn.disabled=false;btn.textContent='Tayyor';
+        render();tickRound();
+    }
+    function hideRoundTable(){
+        const t=document.querySelector('#s-game .g-table');if(t)t.classList.remove('re');
+    }
+    function reReady(){
+        send({type:'READY_NEXT'});
+        const btn=document.getElementById('reReady');btn.disabled=true;btn.textContent='Kutilmoqda…';
+    }
+    function reDetails(){
+        showRoundBox('📋','Raund hisobi',G.roundWinnerId?`G'olib: ${nameOf(G.roundWinnerId)}`:'',G.lastRoundScores,G.lastTotals||G.scores,false);
+    }
+    document.getElementById('roundOverlay').addEventListener('click',e=>{
+        // raund oxirida batafsil oynani bo'sh joyga bosib yopish mumkin (o'yin oxirida — yo'q)
+        if(e.target.id==='roundOverlay'&&G.phase==='ROUND_END')e.target.classList.remove('show');
+    });
     function onGameEnd(d){
         G.phase='GAME_END';G.nextRoundAt=0;
         G.scores=d.finalScores||{};if(d.players)G.players=d.players;
         if(d.myHand!==undefined)G.myHand=d.myHand;
         if(G.table){G.table.phase='GAME_END';if(d.ownerId)G.table.ownerId=d.ownerId;}
         const isW=d.winnerId===G.playerId;
+        hideRoundTable();
         showRoundBox(isW?'🏆':'🎴',isW?'O\'yin G\'olibi — Siz!':'O\'yin Tugadi!',`G'olib: ${d.winnerName}`,null,d.finalScores,true);
     }
     function renderReady(){
@@ -1000,6 +1350,7 @@
             const rd=document.getElementById('rSub').dataset.ready;
             el.textContent=(s>0?`Keyingi raund ${s} soniyada`:'Boshlanmoqda…')+(rd?` · ${rd}`:'');
         }else el.textContent='';
+        const rc=document.getElementById('reCount');if(rc)rc.textContent=el.textContent;
     }
 
     function applyState(d){
@@ -1041,6 +1392,8 @@
 
     function doPlay(suit,rank){
         if(G.currentPlayerId!==G.playerId){toast('Hozir siz navbatda emassiz!','penalty');return;}
+        const he=document.querySelector(`#myHand .hand-card[data-suit="${suit}"][data-rank="${rank}"]`);
+        G.lastPlayRect=he?he.getBoundingClientRect():null;
         if(rank==='QUEEN'){
             G.pendingQueen={suit,rank};
             buildMyHandModal('myHandInSuitModal',true);
@@ -1071,7 +1424,7 @@
 
     function render(){
         renderTopCard();renderHand();renderOpponents();
-        renderPenalty();renderSuitTag();renderTurnPill();renderScoreboard();renderPassBtn();renderAuto();
+        renderPenalty();renderSuitTag();renderTurnPill();renderScoreboard();renderPassBtn();renderAuto();renderHandPts();
         document.getElementById('hRound').textContent=G.roundNumber;
         document.getElementById('hDeck').textContent=G.deckSize;
         document.getElementById('deckCount').textContent=G.deckSize+' ta';
@@ -1079,31 +1432,158 @@
         document.getElementById('myScore').textContent=myP?.totalScore??G.scores[G.playerId]??0;
         tickTimer();
     }
-    function renderTopCard(){
-        if(!G.topCardDisp)return;
-        const el=document.getElementById('topCard');
-        const isR=G.topCardSuit==='HEARTS'||G.topCardSuit==='DIAMONDS';
-        const sym=SUIT_SYM[G.topCardSuit]||'?';const lbl=RANK_LBL[G.topCardRank]||'?';
-        el.className=`playing-card drop-in ${isR?'red':'black'}`;
-        el.innerHTML=`<div class="c-corner tl">${lbl}<br><span style="font-size:.6em">${sym}</span></div><div class="c-center">${sym}</div><div class="c-corner br">${lbl}<br><span style="font-size:.6em">${sym}</span></div>`;
-        setTimeout(()=>el.classList.remove('drop-in'),400);
+    // ══ KARTA CHIZISH (o'z dizaynimiz) ══
+    const PIPS={6:[[0,0],[0,50],[0,100],[100,0],[100,50],[100,100]],
+        7:[[0,0],[0,50],[0,100],[100,0],[100,50],[100,100],[50,25]],
+        8:[[0,0],[0,50],[0,100],[100,0],[100,50],[100,100],[50,25],[50,75]],
+        9:[[0,0],[0,33],[0,67],[0,100],[100,0],[100,33],[100,67],[100,100],[50,50]],
+        10:[[0,0],[0,33],[0,67],[0,100],[100,0],[100,33],[100,67],[100,100],[50,16],[50,84]]};
+    const RANK_N={SIX:6,SEVEN:7,EIGHT:8,NINE:9,TEN:10};
+    const FIG={JACK:'♞︎',QUEEN:'♛︎',KING:'♚︎'};
+    function cardHtml(c,cls,attrs){
+        const isR=c.suit==='HEARTS'||c.suit==='DIAMONDS';
+        const sym=SUIT_SYM[c.suit]||'?',lbl=RANK_LBL[c.rank]||'?';
+        const pts=RANK_PTS[c.rank]??0,fx=cardFx(c.suit,c.rank);
+        let body;
+        const n=RANK_N[c.rank];
+        if(n)body=`<div class="pc-pips">${PIPS[n].map(([x,y])=>`<span class="pip ${y>50?'f':''}" style="left:${x}%;top:${y}%">${sym}</span>`).join('')}</div>`;
+        else if(c.rank==='ACE')body=`<div class="pc-ace">${sym}</div>`;
+        else{const h=`${FIG[c.rank]||lbl}<small>${sym}</small>`;body=`<div class="pc-court"><div class="half">${h}</div><div class="half f">${h}</div></div>`;}
+        const idx=`<b>${lbl}</b><i>${sym}</i>`;
+        return `<div class="pc ${isR?'red':''} ${cls||''}" ${attrs||''}><div class="pc-idx">${idx}</div><span class="pc-pt ${pts===0?'z':''}">${pts}</span>`+
+            `${fx?`<span class="pc-fx ${fx[1]}">${fx[0]}</span>`:''}${body}<div class="pc-idx br">${idx}</div></div>`;
     }
+    const BACK_HTML='<div class="pc pc-back"></div>';
+    function rnd(a,b){return a+Math.random()*(b-a);}
+
+    // karta uchishi: from/to — getBoundingClientRect
+    function flyTo(html,from,to,opts){
+        opts=opts||{};
+        if(!from||!to||document.hidden){opts.done&&opts.done();return;}
+        const f=document.createElement('div');f.className='fly';f.innerHTML=html;document.body.appendChild(f);
+        const c=f.firstElementChild,w=c.offsetWidth,h=c.offsetHeight;
+        const fx=from.left+from.width/2-w/2,fy=from.top+from.height/2-h/2;
+        const tx=to.left+to.width/2-w/2,ty=to.top+to.height/2-h/2;
+        const s0=opts.fromScale??Math.max(.35,Math.min(1,from.width/w));
+        const s1=opts.toScale??1;
+        const mx=(fx+tx)/2,my=Math.min(fy,ty)-(opts.arc??40);
+        const a=f.animate([
+            {transform:`translate(${fx}px,${fy}px) rotate(${opts.fromRot||0}deg) scale(${s0})`},
+            {transform:`translate(${mx}px,${my}px) rotate(${((opts.fromRot||0)+(opts.rot||0))/2+(opts.spin??8)}deg) scale(${(s0+s1)/2*1.08})`,offset:.5},
+            {transform:`translate(${tx}px,${ty}px) rotate(${opts.rot||0}deg) scale(${s1})`}],
+            {duration:opts.dur||420,delay:opts.delay||0,easing:'cubic-bezier(.3,.7,.3,1)',fill:'both'});
+        a.onfinish=()=>{f.remove();opts.done&&opts.done();};
+    }
+    function oppRect(id){
+        const e=document.querySelector(`.opp[data-id="${CSS.escape(id)}"] .opp-avatar`);
+        return e?e.getBoundingClientRect():null;
+    }
+    function deckRect(){const e=document.querySelector('.deck-wrap .deck-face');return e?e.getBoundingClientRect():null;}
+    function flyBacks(toRect,count){
+        const d=deckRect();
+        for(let i=0;i<Math.min(count,6);i++)
+            flyTo(BACK_HTML,d,toRect,{toScale:.32,fromScale:1,delay:i*110,dur:420,rot:rnd(-20,20),spin:-10,arc:20});
+    }
+    function dealToOpponents(){
+        G.players.filter(p=>p.id!==G.playerId).forEach((p,j)=>{
+            const r=oppRect(p.id);if(r)setTimeout(()=>flyBacks(r,Math.min(p.handSize||4,4)),j*80);
+        });
+    }
+
+    // ══ MAYDON: ustma-ust tushgan kartalar ══
+    function renderPile(dropLast){
+        const el=document.getElementById('pile');if(!el)return;
+        el.innerHTML=G.pile.map((p,i)=>`<div class="pile-card${dropLast&&i===G.pile.length-1?' drop':''}" style="transform:translate(${p.dx}px,${p.dy}px) rotate(${p.rot}deg);z-index:${i}">${cardHtml(p)}</div>`).join('');
+    }
+    function pushPile(suit,rank,fromRect,fromRot){
+        const p={suit,rank,rot:G.pile.length?rnd(-15,15):rnd(-4,4),dx:rnd(-7,7),dy:rnd(-6,6)};
+        G.pile.push(p);if(G.pile.length>4)G.pile.shift();
+        renderPile(!fromRect);
+        if(fromRect){
+            const top=document.getElementById('pile').lastElementChild;
+            top.style.visibility='hidden';
+            flyTo(cardHtml(p),fromRect,top.getBoundingClientRect(),{rot:p.rot,fromRot:fromRot||0,dur:430,arc:30,
+                done:()=>{top.style.visibility='';}});
+        }
+    }
+    function renderTopCard(){
+        if(!G.topCardSuit||!G.topCardRank)return;
+        if(!G.pile)G.pile=[];
+        const last=G.pile[G.pile.length-1];
+        if(last&&last.suit===G.topCardSuit&&last.rank===G.topCardRank)return;
+        pushPile(G.topCardSuit,G.topCardRank,null);
+    }
+
+    // ══ QO'L: yelpig'ich, yangi kartalar dekadan uchib keladi ══
     function renderHand(){
         const el=document.getElementById('myHand');
         const isMyTurn=G.currentPlayerId===G.playerId&&G.phase==='PLAYING';
-        if(!G.myHand.length){el.innerHTML='<span style="color:var(--c-muted);font-size:.82rem">Qo\'lingiz bo\'sh</span>';return;}
+        if(!G.myHand.length){el.innerHTML='<span style="color:var(--c-muted);font-size:.82rem">Qo\'lingiz bo\'sh</span>';G.handKeys=new Set();return;}
+        const prev=G.handKeys||new Set(),keys=new Set();
+        const n=G.myHand.length;
+        const cw=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cw'))||78;
+        const tb=el.closest('.g-table');const W=Math.min((tb&&tb.clientWidth)||window.innerWidth,820)-24;
+        const step=n>1?Math.max(cw*.28,Math.min(cw*.68,(W-cw)/(n-1))):cw;
+        const ov=step-cw;
+        const hr=el.getBoundingClientRect(),dk=deckRect();
+        const startX=hr.left+(hr.width-(cw+step*(n-1)))/2;
+        let k=0;
         el.innerHTML=G.myHand.map((c,i)=>{
             if(!SUIT_SYM[c.suit]||!RANK_LBL[c.rank])return '';
-            const isR=c.suit==='HEARTS'||c.suit==='DIAMONDS';
-            const sym=SUIT_SYM[c.suit];const lbl=RANK_LBL[c.rank];
+            const key=c.suit+c.rank;keys.add(key);
+            const isNew=!prev.has(key);
             const can=isMyTurn&&canPlay(c);
             const cls=isMyTurn?(can?'playable':'dull'):'';
-            return `<div class="hand-card ${isR?'red':'black'} ${cls}" style="animation-delay:${i*.05}s" data-suit="${c.suit}" data-rank="${c.rank}" data-can="${can?1:0}" title="${lbl}${sym}">
-      <div class="c-corner tl">${lbl}<br><span style="font-size:.6em">${sym}</span></div>
-      <div class="c-center">${sym}</div>
-      <div class="c-corner br">${lbl}<br><span style="font-size:.6em">${sym}</span></div>
-    </div>`;
+            const off=i-(n-1)/2;
+            const rot=off*Math.min(3.2,22/n),ty=off*off*Math.min(1.8,12/n);
+            let st=`--ov:${i?ov:0}px;--rot:${rot.toFixed(2)}deg;--ty:${ty.toFixed(1)}px;z-index:${i+1};`;
+            if(isNew&&dk){
+                const cx=startX+i*step;
+                st+=`--fx:${(dk.left-cx).toFixed(0)}px;--fy:${(dk.top-(hr.bottom-cw*1.45)).toFixed(0)}px;animation-delay:${(k++*.08).toFixed(2)}s;`;
+            }
+            const pts=RANK_PTS[c.rank]??0,fx=cardFx(c.suit,c.rank);
+            const tip=`${RANK_LBL[c.rank]}${SUIT_SYM[c.suit]} — ${pts} ball`+(fx?` · ${fx[2]}`:'');
+            return cardHtml(c,`hand-card ${cls} ${isNew?'new':''}`,
+                `style="${st}" data-suit="${c.suit}" data-rank="${c.rank}" data-can="${can?1:0}" title="${tip}"`);
         }).join('');
+        G.handKeys=keys;
+    }
+    let _rsz;window.addEventListener('resize',()=>{clearTimeout(_rsz);_rsz=setTimeout(()=>{if(G.myHand&&G.myHand.length){const k=G.handKeys;renderHand();G.handKeys=k;}},150);});
+    function renderHandPts(){
+        const el=document.getElementById('handPts');if(!el)return;
+        const rs=G.lastRoundScores;
+        if(G.phase==='ROUND_END'&&rs&&rs[G.playerId]!==undefined){
+            const v=rs[G.playerId];
+            el.innerHTML=`${G.roundWinnerId===G.playerId?'👑 ':''}Raund: <b class="${v>0?'rpos':'rgood'}">${v>0?'+':''}${v}</b>`;
+        }else el.innerHTML=`Qo'lda: <b>${handPoints(G.myHand)}</b>`;
+    }
+    function openCardsHtml(hand){
+        return (hand||[]).map((c,i)=>{
+            const isR=c.suit==='HEARTS'||c.suit==='DIAMONDS';
+            return `<div class="open-card ${isR?'r':''} ${c.rank==='NINE'?'nine':''}" style="animation-delay:${.1+i*.06}s">${RANK_LBL[c.rank]||'?'}<span>${SUIT_SYM[c.suit]||''}</span></div>`;
+        }).join('');
+    }
+
+    // ══ YURISHLAR LENTASI ══
+    function logMove(playerId,html){
+        const el=document.getElementById('moveLog');if(!el)return;
+        const p=G.players.find(x=>x.id===playerId);
+        const av=p?avatarHtml(p):'🙂';
+        const item=document.createElement('div');item.className='ml-item';
+        item.innerHTML=`<span class="ml-av">${av}</span><span>${esc(playerId===G.playerId?'Siz':nameOf(playerId))}</span>${html}`;
+        el.prepend(item);
+        while(el.children.length>8)el.lastChild.remove();
+    }
+    function clearMoveLog(){const el=document.getElementById('moveLog');if(el)el.innerHTML='';}
+    function logCard(suit,rank){
+        const isR=suit==='HEARTS'||suit==='DIAMONDS';
+        const fx=cardFx(suit,rank);
+        let fxHtml='';
+        if(fx){
+            const t=rank==='QUEEN'&&G.chosenSuit?'→ '+(SUIT_SYM[G.chosenSuit]||''):fx[0];
+            fxHtml=`<span class="ml-fx ${fx[1]}">${t}</span>`;
+        }
+        return `<span class="ml-card ${isR?'r':''}">${RANK_LBL[rank]||'?'}${SUIT_SYM[suit]||''}</span>${fxHtml}`;
     }
     document.getElementById('myHand').addEventListener('click',e=>{
         const c=e.target.closest('.hand-card');if(c&&c.dataset.can==='1')doPlay(c.dataset.suit,c.dataset.rank);
@@ -1121,16 +1601,30 @@
     }
     function renderOpponents(){
         const el=document.getElementById('opponents');
-        const opps=G.players.filter(p=>p.id!==G.playerId);
+        // tartib: mendan keyingi o'yinchi chapda (navbat yo'nalishi strelkalar bilan bir xil)
+        const me=G.players.findIndex(p=>p.id===G.playerId);
+        const opps=me<0?G.players.slice():G.players.slice(me+1).concat(G.players.slice(0,me));
         el.innerHTML=opps.map(p=>{
-            const active=G.currentPlayerId===p.id;
+            const reveal=G.phase==='ROUND_END'&&G.lastHands&&G.lastHands[p.id];
+            const active=!reveal&&G.currentPlayerId===p.id;
             const score=p.totalScore??G.scores[p.id]??0;
-            const cards=Array(Math.min(p.handSize??0,10)).fill(0).map(()=>`<div class="mini-card"></div>`).join('');
             const st=p.isBot?'':(!p.connected?' 📴':(p.auto?' 🤖':''));
-            return `<div class="opp ${active?'active':''} ${p.connected?'':'off'}">
-      <div class="opp-avatar">${avatarHtml(p)}</div>
+            let handHtml,extra='';
+            if(reveal){
+                // raund tugadi — raqib kartalari ochiladi, avatarda shu raunddagi bali, g'olibda toj
+                const h=G.lastHands[p.id],rp=(G.lastRoundScores||{})[p.id];
+                handHtml=h.length?`<div class="opp-hand open">${openCardsHtml(h)}</div>`:'<div class="opp-empty">✓ qolmadi</div>';
+                if(rp!==undefined)extra+=`<span class="opp-pts ${rp>0?'':'good'}">${rp>0?'+':''}${rp}</span>`;
+                if(G.roundWinnerId===p.id)extra+='<span class="opp-crown">👑</span>';
+            }else{
+                const hs=p.handSize??0,nb=Math.min(hs,3);
+                const backs=Array(nb).fill(0).map((_,j)=>`<div class="bk" style="transform:rotate(${(j-(nb-1)/2)*16}deg)"></div>`).join('');
+                handHtml=`<div class="opp-fan">${backs}<span class="opp-cnt ${hs?'':'zero'}">${hs}</span></div>`;
+            }
+            return `<div class="opp ${active?'active':''} ${p.connected?'':'off'}" data-id="${esc(p.id)}">
+      <div class="opp-av-wrap"><div class="opp-avatar">${avatarHtml(p)}</div><span class="tring"></span>${extra}</div>
       <div class="opp-name">${esc(p.username)}${st}</div>
-      <div class="opp-hand">${cards||'<span style="font-size:.65rem;color:var(--c-muted)">0</span>'}</div>
+      ${handHtml}
       <div class="opp-score">${score} ball</div>
     </div>`;
         }).join('');
@@ -1148,6 +1642,7 @@
     function renderTurnPill(){
         const pill=document.getElementById('turnPill');
         const isMe=G.currentPlayerId===G.playerId;
+        if(G.phase==='ROUND_END'){pill.textContent='Raund tugadi';pill.className='turn-pill';return;}
         if(isMe){
             pill.textContent=G.penaltyActive?`⚡ +${G.penaltyCount} karta oling yoki javob bering!`:'⚡ Sizning navbatingiz!';
             pill.className='turn-pill mine';
@@ -1157,12 +1652,19 @@
         }
     }
     function renderPassBtn(){
-        const btn=document.getElementById('passBtn');
+        const btn=document.getElementById('passBtn'),draw=document.getElementById('drawBtn');
         const deck=document.querySelector('.deck-wrap');
         if(!btn)return;
-        const show=G.canPass&&G.currentPlayerId===G.playerId;
+        const myTurn=G.currentPlayerId===G.playerId&&G.phase==='PLAYING';
+        const show=G.canPass&&myTurn;
         btn.classList.toggle('show',show);
-        if(deck){deck.classList.toggle('disabled',show);deck.title=show?'Avval yuring yoki "Yo\'q" bosing':'Karta olish';}
+        if(draw){
+            draw.classList.toggle('show',myTurn&&!show);
+            const pen=G.penaltyActive&&G.penaltyCount>0;
+            draw.classList.toggle('pen',pen);
+            draw.textContent=pen?`🂠 +${G.penaltyCount} olaman`:'🂠 Olaman';
+        }
+        if(deck){deck.classList.toggle('disabled',show);deck.title=show?'Avval yuring yoki "Pas" bosing':'Karta olish';}
     }
     function renderAuto(){
         const me=G.players.find(p=>p.id===G.playerId);
@@ -1180,13 +1682,28 @@
     }
     function tickTimer(){
         const box=document.getElementById('turnTimer'),fill=document.getElementById('timerFill');
+        // o'zimning avatarim (navbat menda bo'lsa halqa chiqadi)
+        const meAv=document.getElementById('meAv');
+        if(meAv){
+            const me=G.players.find(x=>x.id===G.playerId)||G.me;
+            const inn=document.getElementById('meAvIn'),h=avatarHtml(me);
+            if(inn.dataset.h!==h){inn.innerHTML=h;inn.dataset.h=h;}
+            meAv.classList.toggle('active',G.phase==='PLAYING'&&G.currentPlayerId===G.playerId);
+        }
         if(G.phase!=='PLAYING'||!G.turnDeadline){fill.style.width='0';box.classList.remove('low');return;}
         const left=Math.max(0,G.turnDeadline-now()),total=Math.max(1,G.turnSeconds*1000);
         const pct=Math.min(100,left/total*100);
         fill.style.width=pct+'%';
         box.classList.toggle('low',left<5000&&G.currentPlayerId===G.playerId);
+        // halqa: yashil → sariq → qizil
+        const f=pct/100,col=f>.5?'#43a047':f>.25?'#e8b84b':'#e53935';
+        document.querySelectorAll('.opp.active .tring,.me-av.active .tring').forEach(r=>{
+            r.style.setProperty('--p',f.toFixed(3));r.style.setProperty('--tc',col);
+            r.classList.toggle('low',left<5000);
+        });
     }
-    setInterval(()=>{tickTimer();tickWait();tickRound();},250);
+    setInterval(()=>{tickWait();tickRound();},250);
+    (function ringLoop(){tickTimer();requestAnimationFrame(ringLoop);})();
 
     function wsStatus(cls,lbl){document.getElementById('wsLed').className='ws-led '+cls;document.getElementById('wsLbl').textContent=lbl;}
     function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('hidden',s.id!==id));}

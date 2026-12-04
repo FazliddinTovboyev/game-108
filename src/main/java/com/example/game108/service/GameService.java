@@ -51,6 +51,10 @@ public class GameService {
     private final long nextRoundMs;
     private final long botDelayMs;
     private int botCounter = 0;
+    private GameEndListener gameEndListener;
+
+    @Autowired(required = false)
+    public void setGameEndListener(GameEndListener l) { this.gameEndListener = l; }
 
     @Autowired
     public GameService(SessionManager sessionManager, GameScheduler scheduler, ResultRepository results,
@@ -463,6 +467,7 @@ public class GameService {
             roundScores.put(p.getId(), penalty);
         }
 
+        state.setLastRoundScores(roundScores);
         log.info("[{}] Raund {} tugadi. G'olib: {} ({})", state.getGameId(),
                 state.getRoundNumber(), winner.getUsername(), winnerScore);
 
@@ -477,6 +482,10 @@ public class GameService {
         }
         state.bumpVersion();
 
+        // Raund tugadi — hammaning qolgan kartalari ochiladi (kim nima bilan qolgani ko'rinsin)
+        Map<String, Object> hands = new LinkedHashMap<>();
+        for (Player p : players) hands.put(p.getId(), buildHandData(p));
+
         // ── Har bir o'yinchiga ALOHIDA xabar ─────────────────────
         for (Player p : players) {
             Map<String, Object> payload = new LinkedHashMap<>();
@@ -486,6 +495,7 @@ public class GameService {
             payload.put("roundScores", roundScores);
             payload.put("totalScores", buildTotalScores(state));
             payload.put("myHand",      buildHandData(p));
+            payload.put("hands",       hands);
             payload.put("players",     buildPlayersData(state, p.getId()));
             payload.put("nextRoundAt", state.getNextRoundAt());
             payload.put("serverTime",  System.currentTimeMillis());
@@ -508,6 +518,10 @@ public class GameService {
             state.setResultSaved(true);
             try { results.save(state); }
             catch (Exception e) { log.warn("Natijani saqlab bo'lmadi: {}", e.getMessage()); }
+            if (gameEndListener != null) {
+                try { gameEndListener.gameEnded(state); }
+                catch (Exception e) { log.warn("O'yin tugashi xabari: {}", e.getMessage()); }
+            }
         }
 
         for (Player p : state.getPlayers()) {
@@ -1001,6 +1015,12 @@ public class GameService {
                 Map<String, Object> m = buildStatePayload(s, p);
                 m.put("nextRoundAt", s.getNextRoundAt());
                 m.put("totalScores", buildTotalScores(s));
+                // qayta ulanganda ham stolda ochilgan kartalar ko'rinsin
+                Map<String, Object> hands = new LinkedHashMap<>();
+                for (Player x : s.getPlayers()) hands.put(x.getId(), buildHandData(x));
+                m.put("hands", hands);
+                m.put("roundScores", s.getLastRoundScores());
+                m.put("winnerId", s.getWinnerId());
                 sendToPlayer(playerId, GameMessage.of("SYNC", s.getGameId(), m));
                 // hamma chiqib ketgan paytda avtomatik raund to'xtagan bo'lishi mumkin
                 if (System.currentTimeMillis() >= s.getNextRoundAt()) {

@@ -1,7 +1,7 @@
 package com.example.game108.auth;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
+import com.example.game108.telegram.TelegramBot;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,17 +16,40 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService auth;
-
-    @Value("${telegram.bot-username:}")
-    private String botUsername;
+    private final BotLoginService botLogin;
+    private final TelegramBot bot;
 
     /** Klient uchun sozlamalar: qaysi kirish usullari yoqilgan */
     @GetMapping("/config")
     public Map<String, Object> config() {
+        String botUsername = bot.getUsername();
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("guestLogin", auth.isGuestLoginEnabled());
-        m.put("telegramLogin", auth.isTelegramLoginEnabled());
-        m.put("botUsername", auth.isTelegramLoginEnabled() ? botUsername : "");
+        m.put("telegramLogin", auth.isTelegramLoginEnabled() && botUsername != null);
+        m.put("botUsername", auth.isTelegramLoginEnabled() && botUsername != null ? botUsername : "");
+        return m;
+    }
+
+    /** Bot orqali kirish: kod va bot havolasi */
+    @PostMapping("/auth/bot-login")
+    public ResponseEntity<?> botLoginStart() {
+        String u = bot.getUsername();
+        if (!auth.isTelegramLoginEnabled() || u == null)
+            return ResponseEntity.badRequest().body(Map.of("message", "Telegram orqali kirish sozlanmagan"));
+        String code = botLogin.start();
+        return ResponseEntity.ok(Map.of("code", code, "url", "https://t.me/" + u + "?start=login_" + code));
+    }
+
+    /** Sayt shu yerni so'rab turadi: PENDING | OK (+token) | EXPIRED */
+    @GetMapping("/auth/bot-login/{code}")
+    public Map<String, Object> botLoginStatus(@PathVariable String code) {
+        BotLoginService.Result r = botLogin.status(code);
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("status", r.status().name());
+        if (r.login() != null) {
+            m.put("token", r.login().token());
+            m.put("user", userJson(r.login().user()));
+        }
         return m;
     }
 

@@ -41,6 +41,8 @@ public class GameState {
 
     // ── g'olib ──
     private String     winnerId      = null;
+    /** oxirgi raundda har o'yinchi olgan ball (qayta ulanganda ko'rsatish uchun) */
+    private java.util.Map<String, Integer> lastRoundScores = new java.util.LinkedHashMap<>();
 
     // ══ stol sozlamalari ══
     public enum Speed {

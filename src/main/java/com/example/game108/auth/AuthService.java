@@ -66,7 +66,7 @@ public class AuthService {
         return loginTelegram(id, f.get("username"), f.get("first_name"), f.get("last_name"), f.get("photo_url"));
     }
 
-    private Login loginTelegram(long tgId, String username, String first, String last, String photo) {
+    public Login loginTelegram(long tgId, String username, String first, String last, String photo) {
         if (tgId <= 0) throw new IllegalArgumentException("Telegram id noto'g'ri");
         String name = cleanName(((first == null ? "" : first) + " " + (last == null ? "" : last)).trim());
         if (name == null) name = username != null ? cleanName(username) : null;
