@@ -30,6 +30,11 @@ Profil va statistika, 18 ta yutuq, kunlik sovg'a (7 kunlik seriya), faxriy taxta
 
 BotFather'da (bir marta): `/setinline` (inline rejim), Bot Settings → Configure Mini App → `PUBLIC_URL` (asosiy Mini App, `startapp` uchun), `/setdomain` (saytdagi Login Widget uchun).
 
+## 5-bosqich — serverga joylash
+- `deploy/`: Dockerfile, `yangila.sh` (ilova + PostgreSQL konteynerlari, oddiy docker bilan), `zaxira.sh` (kunlik pg_dump), nginx namunasi (WebSocket), `toplam.py` (jar + sozlamalar → `D:\game108-server\game108`). Batafsil — [deploy/README.md](deploy/README.md).
+- Haqiqiy PostgreSQL bilan sinov: `ProfilPostgresTest` (embedded-postgres) — migratsiyalar va profil/reyting/do'stlar/bezaklar SQL'i.
+- Mijoz har 25 s da PING yuboradi (proksi bo'sh WebSocket'ni uzmasin), ilova fondan qaytganda darhol qayta ulanadi.
+
 Tangalar faqat virtual: sotib olinmaydi va pulga almashtirilmaydi.
 
 O'yin qoidalari (`GameService` 1–9 bo'limlar) o'zgarmagan.

@@ -38,3 +38,7 @@ data/
 ### Lokal maxfiy sozlamalar ###
 sozlamalar-lokal.properties
 *.local.properties
+
+### Deploy (server to'plami) ###
+deploy/game108.jar
+deploy/sozlamalar.env

@@ -1288,22 +1288,30 @@
         const ws=new WebSocket(`${proto}://${location.host}/ws/game`);
         G.ws=ws;
         wsStatus('','Ulanmoqda…');
-        ws.onopen=()=>{G.reconnectDelay=1000;wsStatus('on','Ulandi');ws.send(JSON.stringify({type:'AUTH',token:G.token}));};
+        ws.onopen=()=>{G.reconnectDelay=1000;wsStatus('on','Ulandi');ws.send(JSON.stringify({type:'AUTH',token:G.token}));
+            // proksi (nginx) bo'sh ulanishni ~60 s da uzmasin
+            clearInterval(G.pingTimer);G.pingTimer=setInterval(()=>{if(ws.readyState===1)ws.send('{"type":"PING"}');},25000);};
         ws.onmessage=e=>{try{onMsg(JSON.parse(e.data));}catch(ex){console.error(ex);}};
         ws.onerror=()=>wsStatus('err','Xato');
         ws.onclose=()=>{
+            clearInterval(G.pingTimer);
             wsStatus('err','Uzildi');
             if(G.replaced||!G.token)return;
             setTimeout(connect,G.reconnectDelay);
             G.reconnectDelay=Math.min(G.reconnectDelay*2,15000);
         };
     }
+    // telefon/Telegram ilovasi fonga o'tib qaytganda — uzilgan bo'lsa darhol qayta ulanamiz
+    document.addEventListener('visibilitychange',()=>{
+        if(document.visibilityState==='visible'&&G.token&&!G.replaced&&(!G.ws||G.ws.readyState>1)){G.reconnectDelay=1000;connect();}
+    });
     function send(obj){if(G.ws&&G.ws.readyState===1)G.ws.send(JSON.stringify(obj));else toast('Aloqa yo\'q, qayta ulanmoqda…','penalty');}
 
     function onMsg(msg){
         const d=msg.data||{};
         switch(msg.type){
             case 'AUTH_OK':        onAuthOk(d);break;
+            case 'PONG':           break;
             case 'TABLE_JOINED':   onTableJoined(d);break;
             case 'LOBBY_UPDATE':   onLobbyUpdate(d);break;
             case 'TABLE_LEFT':     G.gameId='';G.table=null;G.phase=null;showMenu();break;
