@@ -24,6 +24,7 @@ class ProfilTest {
     @Autowired StatistikaYozuvchi yozuvchi;
     @Autowired ResultRepository results;
     @Autowired DostlarService dostlar;
+    @Autowired BezakService bezak;
 
     private GameState oyin(User g, int gScore, User y, int yScore) {
         GameState s = new GameState();
@@ -162,5 +163,36 @@ class ProfilTest {
         Map<String, Object> other = profil.profile(u.id(), false);
         assertNull(other.get("gift"));
         assertNull(other.get("coins"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void bezaklar_tangaga_olinadi_va_kiyiladi() {
+        User u = users.createGuest("Bezakchi");
+        Map<String, Object> sh = bezak.shop(u.id());
+        assertEquals("BACK_KLASSIK", ((Map<String, String>) sh.get("equipped")).get("back"));
+        assertEquals(Bezak.values().length, ((List<?>) sh.get("items")).size());
+
+        // 500 tanga: Atlas (800) ga yetmaydi
+        assertThrows(IllegalStateException.class, () -> bezak.buy(u.id(), "BACK_ATLAS"));
+        assertEquals(500, profil.coins(u.id()));
+        // yutuq bilan ochiladigani sotilmaydi
+        assertThrows(IllegalStateException.class, () -> bezak.buy(u.id(), "BACK_CHEMPION"));
+        assertThrows(IllegalStateException.class, () -> bezak.use(u.id(), "BACK_CHEMPION"));
+        // olinmaganini kiyib bo'lmaydi
+        assertThrows(IllegalStateException.class, () -> bezak.use(u.id(), "TABLE_KOK"));
+        assertThrows(IllegalArgumentException.class, () -> bezak.buy(u.id(), "YOQ"));
+
+        profil.addCoins(u.id(), 300);                       // 800
+        sh = bezak.buy(u.id(), "TABLE_KOK");
+        assertEquals(200, profil.coins(u.id()));
+        assertEquals("TABLE_KOK", ((Map<String, String>) sh.get("equipped")).get("table"), "olingani darhol kiyiladi");
+        assertThrows(IllegalStateException.class, () -> bezak.buy(u.id(), "TABLE_KOK"));
+        assertEquals(200, profil.coins(u.id()), "qayta olishda tanga yechilmaydi");
+
+        bezak.use(u.id(), "TABLE_YASHIL");
+        assertEquals("TABLE_YASHIL", bezak.equipped(u.id()).get("table"));
+        bezak.use(u.id(), "TABLE_KOK");
+        assertEquals("TABLE_KOK", bezak.equipped(u.id()).get("table"));
     }
 }

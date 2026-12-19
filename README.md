@@ -11,6 +11,17 @@
 - Navbat taymeri, sahifa yangilansa/aloqa uzilsa o'yinga qaytish, bo'sh stollarni tozalash.
 - Tugagan o'yin natijalari bazaga yoziladi (`game_results`).
 
+## 2-bosqich
+Profil va statistika, 18 ta yutuq, kunlik sovg'a (7 kunlik seriya), faxriy taxta (hafta / hamma vaqt / tangalar), do'stlar (qidirish, chaqirish — o'yinda yoki Telegram'da), pastki menyu, rasmli qoidalar va «O'ynab o'rganish».
+
+## 3-bosqich
+- Tillar: o'zbek, rus, ingliz (`static/i18n.js`; Sozlamalar'da tanlanadi, birinchi marta — Telegram/brauzer tilidan).
+- Mashq o'yini: 1–3 bot, sekin navbat, «💡 Maslahat» eng yaxshi yurishni va sababini ko'rsatadi; natija, statistika va tangalar yozilmaydi.
+- Ovoz (WebAudio, fayllarsiz) va tebranish (Telegram HapticFeedback yoki `navigator.vibrate`), o'yinda 🔊/🔇.
+- Bezaklar: karta orqasi va stol rangi — faqat virtual tangaga yoki yutuq bilan ochiladi (`/api/shop`).
+
+Tangalar faqat virtual: sotib olinmaydi va pulga almashtirilmaydi.
+
 O'yin qoidalari (`GameService` 1–9 bo'limlar) o'zgarmagan.
 
 ## Ishga tushirish

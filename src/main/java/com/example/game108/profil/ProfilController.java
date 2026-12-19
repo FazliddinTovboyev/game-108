@@ -21,10 +21,15 @@ public class ProfilController {
     private final AuthService auth;
     private final ProfilService profil;
     private final DostlarService dostlar;
+    private final BezakService bezak;
 
     @GetMapping("/profile")
     public ResponseEntity<?> me(@RequestHeader(value = "Authorization", required = false) String h) {
-        return withUser(h, u -> profil.profile(u.id(), true));
+        return withUser(h, u -> {
+            Map<String, Object> m = profil.profile(u.id(), true);
+            m.put("equipped", bezak.equipped(u.id()));
+            return m;
+        });
     }
 
     @GetMapping("/profile/{playerId}")
@@ -80,6 +85,25 @@ public class ProfilController {
     public ResponseEntity<?> invite(@RequestHeader(value = "Authorization", required = false) String h,
                                     @PathVariable String playerId) {
         return withUser(h, u -> dostlar.invite(u.id(), parseId(playerId)));
+    }
+
+    // ── bezaklar do'koni (faqat virtual tanga) ──
+
+    @GetMapping("/shop")
+    public ResponseEntity<?> shop(@RequestHeader(value = "Authorization", required = false) String h) {
+        return withUser(h, u -> bezak.shop(u.id()));
+    }
+
+    @PostMapping("/shop/{code}/buy")
+    public ResponseEntity<?> buy(@RequestHeader(value = "Authorization", required = false) String h,
+                                 @PathVariable String code) {
+        return withUser(h, u -> bezak.buy(u.id(), code));
+    }
+
+    @PostMapping("/shop/{code}/use")
+    public ResponseEntity<?> use(@RequestHeader(value = "Authorization", required = false) String h,
+                                 @PathVariable String code) {
+        return withUser(h, u -> bezak.use(u.id(), code));
     }
 
     // ── yordamchilar ──

@@ -102,6 +102,8 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             case "READY_NEXT", "NEXT_ROUND" -> gameService.readyNext(myTable(me), me);
             case "NEW_GAME"     -> gameService.newGame(myTable(me), me);
             case "IM_BACK"      -> gameService.imBack(myTable(me), me);
+            case "PRACTICE"     -> gameService.practiceGame(user, msg.getMaxPlayers());
+            case "HINT"         -> gameService.hint(myTable(me), me);
             default -> sendError(session, "Noma'lum harakat: " + type);
         }
     }

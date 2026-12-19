@@ -522,7 +522,7 @@ public class GameService {
                 .min(Comparator.comparingInt(Player::getTotalScore)).orElseThrow();
         state.setWinnerId(gameWinner.getId());
 
-        if (!state.isResultSaved()) {
+        if (!state.isResultSaved() && !state.isPractice()) {   // mashq o'yini hisobga kirmaydi
             state.setResultSaved(true);
             try { results.save(state); }
             catch (Exception e) { log.warn("Natijani saqlab bo'lmadi: {}", e.getMessage()); }
@@ -610,6 +610,7 @@ public class GameService {
         m.put("turnDeadline",    state.getTurnDeadline());
         m.put("turnSeconds",     state.getSpeed().seconds);
         m.put("serverTime",      System.currentTimeMillis());
+        m.put("practice",        state.isPractice());
         m.put("myHand",          buildHandData(forPlayer));
         m.put("players",         buildPlayersData(state, forPlayer.getId()));
         return m;
@@ -670,6 +671,7 @@ public class GameService {
         m.put("privateTable", state.isPrivateTable());
         m.put("hasPassword",  state.getPasswordHash() != null);
         m.put("quick",        state.isQuick());
+        m.put("practice",     state.isPractice());
         m.put("phase",        state.getPhase().name());
         m.put("quickStartAt", state.getQuickStartAt());
         m.put("serverTime",   System.currentTimeMillis());
@@ -738,6 +740,44 @@ public class GameService {
         }
         seat(s, user);
         return s;
+    }
+
+    /**
+     * Mashq o'yini: o'yinchi va {@code players - 1} ta bot, sekin navbat, darhol boshlanadi.
+     * Natija, statistika va tangalar yozilmaydi; o'yinchi "Maslahat" so'rashi mumkin.
+     */
+    public synchronized GameState practiceGame(User user, Integer players) {
+        int n = players == null ? 2 : normMax(players);
+        leaveCurrent(user.playerId());
+        GameState s = newTable(n, GameState.Speed.SLOW, false);
+        s.setPrivateTable(true);
+        s.setPractice(true);
+        s.setOwnerId(user.playerId());
+        seat(s, user);
+        while (!s.isFull()) addBotTo(s);
+        startRound(s);
+        return s;
+    }
+
+    /** Mashq o'yinida: joriy holatda eng yaxshi yurish va sababi (bot strategiyasi asosida) */
+    public synchronized Map<String, Object> hint(String gameId, String playerId) {
+        GameState s = getGame(gameId);
+        if (!s.isPractice()) throw new IllegalStateException("Maslahat faqat mashq o'yinida");
+        if (s.getPhase() != GameState.Phase.PLAYING) throw new IllegalStateException("O'yin faol emas!");
+        Player me = s.findPlayer(playerId);
+        if (me == null) throw new IllegalStateException("Siz bu stolda emassiz");
+        if (s.getCurrentPlayer() != me) throw new IllegalStateException("Siz navbatda emassiz!");
+        BotStrategy.Move mv = BotStrategy.decide(s, me);
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("kind", mv.kind().name());
+        if (mv.card() != null) {
+            m.put("cardSuit", mv.card().getSuit().name());
+            m.put("cardRank", mv.card().getRank().name());
+        }
+        if (mv.chosenSuit() != null) m.put("chosenSuit", mv.chosenSuit().name());
+        m.put("reason", BotStrategy.reason(s, me, mv));
+        sendToPlayer(playerId, GameMessage.of("HINT", gameId, m));
+        return m;
     }
 
     public synchronized GameState joinTable(User user, String gameId, String password, String invite) {

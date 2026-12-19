@@ -55,6 +55,26 @@ public final class BotStrategy {
         return state.isCurrentPlayerDrew() ? Move.pass() : Move.draw();
     }
 
+    /**
+     * Mashq o'yinidagi maslahat uchun: nega aynan shu yurish (mijoz tarjima qiladigan kod).
+     */
+    public static String reason(GameState state, Player me, Move m) {
+        switch (m.kind()) {
+            case PASS: return "PASS";
+            case DRAW: return state.isPenaltyActive() ? "PENALTY_TAKE" : "DRAW";
+            default: break;
+        }
+        Card c = m.card();
+        if (state.isPenaltyActive()) return "PENALTY_ANSWER";
+        if (c.isQueen()) return me.handSize() == 1 ? "QUEEN_FINISH" : "QUEEN_ONLY";
+        if (me.handSize() == 1) return "LAST_CARD";
+        if (c.isEight()) return "EIGHT_AGAIN";
+        if (c.isSix() || c.isSeven() || c.isSpadesKing()) return "PENALTY_GIVE";
+        if (c.isAce()) return "ACE_SKIP";
+        if (c.getPoints() >= 10) return "HEAVY";
+        return "MATCH";
+    }
+
     /** Yurish uchun karta qanchalik "yaxshi" */
     private static int score(Card c, Player me) {
         int s = c.getPoints() * 2;                  // og'ir kartadan qutulish

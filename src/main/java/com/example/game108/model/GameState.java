@@ -59,6 +59,8 @@ public class GameState {
     private String  passwordSalt  = null;
     private String  inviteKey     = null;    // havoladagi kalit — parolsiz kirish
     private boolean quick         = false;   // "Tez o'yin" stoli: to'lsa yoki vaqt o'tsa o'zi boshlanadi
+    /** Mashq o'yini: faqat botlar bilan, maslahat bor, statistika/tanga yozilmaydi */
+    private boolean practice      = false;
     private long    createdAt     = System.currentTimeMillis();
     private long    lastActivity  = System.currentTimeMillis();
 
