@@ -20,6 +20,16 @@ Profil va statistika, 18 ta yutuq, kunlik sovg'a (7 kunlik seriya), faxriy taxta
 - Ovoz (WebAudio, fayllarsiz) va tebranish (Telegram HapticFeedback yoki `navigator.vibrate`), o'yinda 🔊/🔇.
 - Bezaklar: karta orqasi va stol rangi — faqat virtual tangaga yoki yutuq bilan ochiladi (`/api/shop`).
 
+## 4-bosqich — Telegram Mini App
+- Mini App ichida: avtomatik kirish (initData), Telegram «Orqaga» tugmasi, o'yin paytida yopishni tasdiqlash,
+  pastga tortib yopilmaslik (`disableVerticalSwipes`), to'q rang sarlavha, to'liq ekran xavfsiz zonasi, «Bosh ekranga qo'shish».
+- Taklif: Mini App'da «Do'stlarni taklif qilish» — Telegram chat tanlash oynasi va tugmali kartochka
+  (`savePreparedInlineMessage` + `shareMessage`, `/api/telegram/share-invite`); inline rejim: istalgan chatda `@bot` yoki `@bot STOLKODI`.
+- Bot matnlari, buyruqlar va tavsif — uz/ru/en (foydalanuvchining Telegram tili bo'yicha); `/start` da «O'ynash», «Mashq o'yini», «Do'stni taklif qilish».
+- Havolalar: `?start=stol_KOD_KALIT` (bot xabari orqali) yoki `TELEGRAM_STARTAPP=true` bo'lsa `?startapp=...` (o'yin darhol ochiladi); `mashq` — mashq o'yini.
+
+BotFather'da (bir marta): `/setinline` (inline rejim), Bot Settings → Configure Mini App → `PUBLIC_URL` (asosiy Mini App, `startapp` uchun), `/setdomain` (saytdagi Login Widget uchun).
+
 Tangalar faqat virtual: sotib olinmaydi va pulga almashtirilmaydi.
 
 O'yin qoidalari (`GameService` 1–9 bo'limlar) o'zgarmagan.

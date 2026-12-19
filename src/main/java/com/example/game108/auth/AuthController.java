@@ -27,6 +27,7 @@ public class AuthController {
         m.put("guestLogin", auth.isGuestLoginEnabled());
         m.put("telegramLogin", auth.isTelegramLoginEnabled() && botUsername != null);
         m.put("botUsername", auth.isTelegramLoginEnabled() && botUsername != null ? botUsername : "");
+        m.put("startApp", bot.isStartApp());
         return m;
     }
 

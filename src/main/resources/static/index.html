@@ -741,6 +741,13 @@
         .sw input:checked+i{background:rgba(232,184,75,.35);}
         .sw input:checked+i::after{transform:translateX(18px);background:var(--c-gold);}
         #langChips{margin:0;}
+        /* Telegram Mini App: to'liq ekranda tizim paneli va Telegram tugmalari ostiga tushmaslik */
+        .tg .screen{padding-top:calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px));}
+        .tg .scroll-screen{padding-top:calc(1rem + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px));}
+        .tg .bnav{padding-bottom:max(.35rem,var(--tg-safe-area-inset-bottom,0px));}
+        .tg .only-web{display:none!important;}
+        .only-tg{display:none!important;}
+        .tg .only-tg{display:flex!important;}
     </style>
 </head>
 <body>
@@ -922,13 +929,15 @@
                     </div></div>
                 <div class="set-row"><span>🔊 Ovozlar</span><label class="sw"><input type="checkbox" id="setSound"><i></i></label></div>
                 <div class="set-row"><span>📳 Tebranish</span><label class="sw"><input type="checkbox" id="setVib"><i></i></label></div>
+                <div class="set-row only-tg" id="homeRow"><span>📲 Bosh ekranga qo'shish</span>
+                    <button class="btn btn-outline btn-small" onclick="tgAddHome()">Qo'shish</button></div>
             </div>
             <div class="lobby-card">
                 <div class="btn-row">
                     <button class="btn btn-outline" onclick="openRules()">📖 Qoidalar</button>
                     <button class="btn btn-outline" onclick="openLearn()">🎓 O'ynab o'rganish</button>
                 </div>
-                <button class="btn btn-outline" style="margin-top:.6rem" onclick="doLogout()">Hisobdan chiqish</button>
+                <button class="btn btn-outline only-web" style="margin-top:.6rem" onclick="doLogout()">Hisobdan chiqish</button>
             </div>
         </div>
     </div>
@@ -1200,7 +1209,7 @@
         readInviteFromUrl();
         try{G.config=await api('/api/config');}catch(e){G.config={guestLogin:true,telegramLogin:false};}
         const app=tgApp();
-        if(app){try{app.ready();app.expand();}catch(e){}}
+        if(app){try{app.ready();app.expand();}catch(e){}tgSetup();}
         if(G.token){connect();return;}
         if(app&&G.config.telegramLogin){
             try{const r=await api('/api/auth/telegram-webapp',{initData:app.initData});loggedIn(r);return;}
@@ -1344,8 +1353,12 @@
             send({type:'JOIN_TABLE',gameId:j.gameId,invite:j.invite});
         }
         refreshMe();
-        // stolda bo'lsa server TABLE_JOINED yuboradi; bo'lmasa menyu
-        setTimeout(()=>{if(!G.gameId)showMenu();},250);
+        // stolda bo'lsa server TABLE_JOINED yuboradi; bo'lmasa menyu (yoki bot havolasidan — mashq o'yini)
+        setTimeout(()=>{
+            if(G.gameId)return;
+            showMenu();
+            if(G.pendingPractice){G.pendingPractice=false;send({type:'PRACTICE',maxPlayers:2});}
+        },250);
     }
 
     // ══ MENYU ══
@@ -1391,6 +1404,7 @@
         if(!code&&sp&&/^stol_/.test(sp)){const a=sp.split('_');code=a[1];invite=a[2]||null;}
         if(code){G.pendingJoin={gameId:code.toUpperCase(),invite};G.lastJoinCode=code.toUpperCase();
             history.replaceState(null,'',location.pathname);}
+        else if(u.get('mashq')||sp==='mashq'){G.pendingPractice=true;history.replaceState(null,'',location.pathname);}
     }
     // parol oynasi
     function openPw(){document.getElementById('pwInput').value='';document.getElementById('pwModal').classList.add('show');document.getElementById('pwInput').focus();}
@@ -1478,7 +1492,16 @@
         const t=G.table,link=inviteLink();
         const text=tr('108 o\'ynaymizmi? Stol: {code}',{code:t?t.gameId:''});
         const app=tgApp();
-        if(app&&app.initData){shareTelegram();return;}
+        if(app&&app.initData){
+            if(app.shareMessage&&app.isVersionAtLeast&&app.isVersionAtLeast('8.0')&&!(t&&G.practice)){
+                try{
+                    const r=await api('/api/telegram/share-invite',{lang:LANG});
+                    app.shareMessage(r.id,ok=>{if(ok){toast(tr('Taklif yuborildi')+' ✓','win');haptic('success');}});
+                    return;
+                }catch(e){/* eski usul */}
+            }
+            shareTelegram();return;
+        }
         if(navigator.share){
             try{await navigator.share({title:tr('108 karta o\'yini'),text,url:link});return;}
             catch(e){if(e&&e.name==='AbortError')return;}
@@ -1488,7 +1511,8 @@
     function shareTelegram(){
         const t=G.table,bot=G.config&&G.config.botUsername;
         // bot bo'lsa — bot orqali taklif (Telegram ichida to'g'ri stolga ochiladi)
-        const link=bot&&t?`https://t.me/${bot}?start=stol_${t.gameId}${t.inviteKey?'_'+t.inviteKey:''}`:inviteLink();
+        const arg=t?`stol_${t.gameId}${t.inviteKey?'_'+t.inviteKey:''}`:'';
+        const link=bot&&t?`https://t.me/${bot}?${G.config.startApp?'startapp':'start'}=${arg}`:inviteLink();
         const url='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(tr('108 o\'ynaymizmi? Stol: {code}',{code:G.table?.gameId||''}));
         const app=tgApp();
         if(app&&app.openTelegramLink)app.openTelegramLink(url);else window.open(url,'_blank','noopener');
@@ -1708,6 +1732,7 @@
         if(d.turnDeadline!==undefined)    G.turnDeadline=d.turnDeadline;
         if(d.turnSeconds!==undefined)     G.turnSeconds=d.turnSeconds;
         if(d.players)                     G.players=d.players;
+        tgSync();
         // "Yo'q" holatini server hal qiladi (karta olingan + jarima yo'q)
         if(d.canPass!==undefined)         G.canPass=!!d.canPass;
         render();
@@ -2057,7 +2082,10 @@
     (function ringLoop(){tickTimer();requestAnimationFrame(ringLoop);})();
 
     function wsStatus(cls,lbl){document.getElementById('wsLed').className='ws-led '+cls;document.getElementById('wsLbl').textContent=lbl;}
-    function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('hidden',s.id!==id));}
+    function showScreen(id){
+        document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('hidden',s.id!==id));
+        G.screen=id;tgSync();
+    }
 
     // ══════════════════════════════════════════
     //  2-BOSQICH: MENYU, PROFIL, REYTING, DO'STLAR
@@ -2070,7 +2098,7 @@
         return j;
     }
     function goTab(t,keepScroll){
-        G.tab=t;
+        G.tab=t;tgSync();
         document.querySelectorAll('#s-menu .tab-pane').forEach(p=>p.classList.toggle('on',p.dataset.pane===t));
         document.querySelectorAll('#bnav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
         if(!keepScroll)document.getElementById('s-menu').scrollTop=0;
@@ -2556,6 +2584,47 @@
         }catch(err){toast('⚠ '+err.message,'penalty');}
     }
     ['shopBacks','shopTables'].forEach(id=>document.getElementById(id).addEventListener('click',shopClick));
+
+    // ══════════════════════════════════════════
+    //  4-BOSQICH: TELEGRAM MINI APP
+    // ══════════════════════════════════════════
+    function tgVer(v){const a=tgApp();return !!(a&&a.isVersionAtLeast&&a.isVersionAtLeast(v));}
+    function tgSetup(){
+        const a=tgApp();if(!a)return;
+        document.documentElement.classList.add('tg');
+        try{
+            if(tgVer('6.1')){a.setHeaderColor('#0e0e12');a.setBackgroundColor('#0e0e12');}
+            if(tgVer('7.10')&&a.setBottomBarColor)a.setBottomBarColor('#0e0e12');
+            // kartani surganda Mini App pastga tortilib yopilib qolmasin
+            if(tgVer('7.7')&&a.disableVerticalSwipes)a.disableVerticalSwipes();
+            if(tgVer('6.1'))a.BackButton.onClick(tgBack);
+        }catch(e){}
+        // Bosh ekranga qo'shish (Bot API 8.0)
+        const row=document.getElementById('homeRow');
+        if(row&&!(tgVer('8.0')&&a.addToHomeScreen))row.remove();
+        else if(a.checkHomeScreenStatus)try{a.checkHomeScreenStatus(st=>{if(st==='added'||st==='unsupported')row.remove();});}catch(e){}
+    }
+    function tgAddHome(){const a=tgApp();try{a&&a.addToHomeScreen&&a.addToHomeScreen();}catch(e){}}
+    /** Telegram tugmalari ekran holatiga mos: "Orqaga" va o'yin paytida yopishni tasdiqlash */
+    function tgSync(){
+        const a=tgApp();if(!a||!tgVer('6.1'))return;
+        const sc=G.screen;
+        const back=sc==='s-rules'||sc==='s-learn'||sc==='s-wait'||sc==='s-game'||(sc==='s-menu'&&G.tab&&G.tab!=='play');
+        try{back?a.BackButton.show():a.BackButton.hide();}catch(e){}
+        const guard=sc==='s-game'&&G.phase==='PLAYING'&&!G.practice;
+        if(G.tgGuard!==guard&&tgVer('6.2')){
+            G.tgGuard=guard;
+            try{guard?a.enableClosingConfirmation():a.disableClosingConfirmation();}catch(e){}
+        }
+    }
+    function tgBack(){
+        haptic('light');
+        const sc=G.screen;
+        if(document.getElementById('userModal').classList.contains('show')){closeUser();return;}
+        if(sc==='s-rules'||sc==='s-learn'){closeSub();return;}
+        if(sc==='s-wait'||sc==='s-game'){doLeave();return;}
+        if(sc==='s-menu'&&G.tab!=='play'){goTab('play');return;}
+    }
 
     function toast(msg,type=''){
         const w=document.getElementById('toasts');const t=document.createElement('div');

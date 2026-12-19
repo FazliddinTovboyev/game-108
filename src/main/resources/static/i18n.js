@@ -225,6 +225,10 @@
         "Ovozlar": ['Звуки', 'Sounds'],
         "Tebranish": ['Вибрация', 'Vibration'],
         "Ovoz": ['Звук', 'Sound'],
+        "Bosh ekranga qo'shish": ['На главный экран', 'Add to home screen'],
+        "Telegram orqali kirish kerak": ['Нужно войти через Telegram', 'Sign in with Telegram first'],
+        "Mashq o'yiniga taklif qilib bo'lmaydi": ['В тренировку нельзя пригласить', "You can't invite to a practice game"],
+        "Telegram bot sozlanmagan": ['Telegram-бот не настроен', 'Telegram bot is not configured'],
 
         // ── qoidalar va o'rganish ──
         "Qoidalar": ['Правила', 'Rules'],

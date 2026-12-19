@@ -3,6 +3,9 @@ package com.example.game108.telegram;
 import com.example.game108.auth.AuthService;
 import com.example.game108.auth.BotLoginService;
 import com.example.game108.auth.UserRepository;
+import com.example.game108.model.GameState;
+import com.example.game108.service.GameService;
+import org.springframework.beans.factory.ObjectProvider;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +26,7 @@ class TelegramBotTest {
     @Autowired AuthService auth;
     @Autowired BotLoginService botLogin;
     @Autowired UserRepository users;
+    @Autowired ObjectProvider<GameService> gameProvider;
 
     private final ObjectMapper om = new ObjectMapper();
     private final List<Map<String, ?>> sent = new ArrayList<>();
@@ -112,5 +116,70 @@ class TelegramBotTest {
                 {"update_id":2,"message":{"text":"/start","chat":{"id":-100,"type":"group"},"from":{"id":1}}}""");
         bot.handleUpdate(u);
         assertTrue(sent.isEmpty());
+    }
+
+    // ── 4-bosqich: tillar, inline rejim, Mini App'dan ulashish ──
+
+    private final List<Object[]> calls = new ArrayList<>();
+
+    private TelegramBot botAll(boolean startApp) {
+        calls.clear();
+        TelegramApi fake = new TelegramApi("1:fake", om) {
+            @Override
+            public JsonNode call(String method, Map<String, ?> params, int timeoutSeconds) {
+                calls.add(new Object[]{method, params});
+                if (method.equals("savePreparedInlineMessage")) return om.createObjectNode().put("id", "prep42");
+                return om.createObjectNode();
+            }
+        };
+        TelegramBot b = new TelegramBot(fake, botLogin, users, false, "test_bot", "https://game.example.uz");
+        b.setGames(gameProvider);
+        b.setStartApp(startApp);
+        b.setInlineEnabled(true);
+        return b;
+    }
+
+    @Test
+    void start_rus_tilida_va_tugmalar() throws Exception {
+        TelegramBot b = botAll(false);
+        JsonNode u = om.readTree("""
+                {"update_id":3,"message":{"text":"/start","chat":{"id":778001,"type":"private"},
+                 "from":{"id":778001,"first_name":"Ivan","language_code":"ru"}}}""");
+        b.handleUpdate(u);
+        Map<?, ?> p = (Map<?, ?>) calls.get(0)[1];
+        assertTrue(p.get("text").toString().contains("узбекская"), p.get("text").toString());
+        String markup = om.writeValueAsString(p.get("reply_markup"));
+        assertTrue(markup.contains("Играть"));
+        assertTrue(markup.contains("/?mashq=1"));
+        assertTrue(markup.contains("switch_inline_query"));
+    }
+
+    @Test
+    void inline_sorovda_stol_taklifi_va_umumiy_taklif() throws Exception {
+        TelegramBot b = botAll(false);
+        GameService gs = gameProvider.getObject();
+        GameState s = gs.createTable(new com.example.game108.auth.User(990001, null, null, "Ega", null, true), 3, null, false, null);
+        JsonNode q = om.readTree("""
+                {"update_id":4,"inline_query":{"id":"iq1","query":"%s","from":{"id":5,"language_code":"en"}}}"""
+                .formatted(s.getGameId().toLowerCase()));
+        b.handleUpdate(q);
+        assertEquals("answerInlineQuery", calls.get(0)[0]);
+        String json = om.writeValueAsString(calls.get(0)[1]);
+        assertTrue(json.contains("Invite to table " + s.getGameId()), json);
+        assertTrue(json.contains("https://t.me/test_bot?start=stol_" + s.getGameId() + "_" + s.getInviteKey()), json);
+        assertTrue(json.contains("https://t.me/test_bot?start=play"), json);
+        gs.leaveTable("u990001");
+    }
+
+    @Test
+    void mini_app_uchun_tayyor_xabar_startapp_havola_bilan() throws Exception {
+        TelegramBot b = botAll(true);
+        String id = b.prepareInvite(12345L, "Ali", "ABC123", "KEY9", "uz");
+        assertEquals("prep42", id);
+        assertEquals("savePreparedInlineMessage", calls.get(0)[0]);
+        String json = om.writeValueAsString(calls.get(0)[1]);
+        assertTrue(json.contains("\"user_id\":12345"), json);
+        assertTrue(json.contains("https://t.me/test_bot?startapp=stol_ABC123_KEY9"), json);
+        assertTrue(json.contains("Ali sizni 108"), json);
     }
 }
