@@ -187,6 +187,13 @@ public class TelegramBot implements GameEndListener {
         catch (Exception e) { log.debug("sendMessage xatosi: {}", e.getMessage()); }
     }
 
+    /** Do'st stolga chaqirdi — bot orqali xabar (fonda yuboriladi) */
+    public void sendInvite(long chatId, String fromName, String gameId, String inviteKey) {
+        if (!api.isEnabled()) return;
+        String path = "/?stol=" + gameId + (inviteKey != null ? "&taklif=" + inviteKey : "");
+        sender.submit(() -> send(chatId, "👥 " + fromName + " sizni 108 o'yiniga chaqiryapti!\nStol: " + gameId, path));
+    }
+
     // ══ o'yin natijasi ══
 
     @Override

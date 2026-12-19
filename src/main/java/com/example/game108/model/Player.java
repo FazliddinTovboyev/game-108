@@ -19,6 +19,17 @@ public class Player {
     /** Ketma-ket vaqti tugagan navbatlar (ko'p bo'lsa bot o'ynaydi, o'zi yursa 0) */
     private int     missedTurns = 0;
 
+    // ── shu o'yindagi statistika (o'yin tugaganda profilga qo'shiladi) ──
+    private int roundsWon = 0;
+    private int queenFinishes = 0;
+    private int spadesQueenFinishes = 0;
+    private int resets107 = 0;
+    private int spadesKings = 0;
+
+    public void resetGameStats() {
+        roundsWon = 0; queenFinishes = 0; spadesQueenFinishes = 0; resets107 = 0; spadesKings = 0;
+    }
+
     public Player(String id, String username) {
         this.id = id;
         this.username = username;

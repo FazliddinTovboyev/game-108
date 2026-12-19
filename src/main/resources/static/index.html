@@ -565,6 +565,141 @@
             background:linear-gradient(135deg,#1a1620,#2a2230);border:2px solid var(--c-border);font-size:.85rem;font-weight:700;color:var(--c-gold);}
         .me-av-in img{width:100%;height:100%;object-fit:cover;}
         .me-av.active .me-av-in{border-color:transparent;}
+
+        /* ══ 2-BOSQICH: MENYU BO'LIMLARI ══ */
+        #s-menu{padding-bottom:84px;}
+        .tab-pane{display:none;width:100%;flex-direction:column;gap:1rem;}
+        .tab-pane.on{display:flex;animation:fadeUp .25s ease;}
+        @keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+        .bnav{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;justify-content:center;
+            background:rgba(14,14,18,.96);border-top:1px solid var(--c-border);backdrop-filter:blur(8px);
+            padding:.35rem .3rem max(.35rem,env(safe-area-inset-bottom));}
+        .bnav button{flex:1;max-width:96px;background:none;border:none;color:var(--c-muted);cursor:pointer;
+            display:flex;flex-direction:column;align-items:center;gap:.12rem;font-size:.62rem;font-family:'DM Sans',sans-serif;
+            padding:.3rem 0;border-radius:10px;position:relative;transition:color .2s,background .2s;}
+        .bnav button span{font-size:1.15rem;filter:grayscale(1) opacity(.7);transition:filter .2s,transform .2s;}
+        .bnav button.on{color:var(--c-gold);background:rgba(232,184,75,.08);}
+        .bnav button.on span{filter:none;transform:translateY(-1px) scale(1.08);}
+        .bnav .dot{position:absolute;top:4px;right:calc(50% - 16px);width:8px;height:8px;border-radius:50%;
+            background:var(--c-red);display:none;box-shadow:0 0 6px var(--c-red);}
+        .bnav .dot.show{display:block;}
+        .ub-right{display:flex;align-items:center;gap:.4rem;}
+        .coin-chip{display:flex;align-items:center;gap:.3rem;background:rgba(232,184,75,.1);border:1px solid rgba(232,184,75,.35);
+            color:var(--c-gold);border-radius:20px;padding:.25rem .65rem;font-size:.78rem;cursor:pointer;font-family:'DM Sans',sans-serif;}
+        .coin-chip b{font-family:'Unbounded',sans-serif;font-size:.7rem;}
+        .gift-btn{background:none;border:1px solid var(--c-border);border-radius:50%;width:32px;height:32px;cursor:pointer;
+            font-size:1rem;position:relative;}
+        .gift-btn.ready{border-color:var(--c-gold);animation:giftWiggle 1.6s ease-in-out infinite;}
+        .gift-btn.ready::after{content:'';position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:var(--c-red);}
+        @keyframes giftWiggle{0%,80%,100%{transform:none;}85%{transform:rotate(-12deg);}90%{transform:rotate(10deg);}95%{transform:rotate(-6deg);}}
+        .learn-banner{display:flex;align-items:center;justify-content:space-between;gap:.6rem;width:100%;
+            background:linear-gradient(135deg,rgba(67,160,71,.16),rgba(232,184,75,.1));border:1px solid rgba(67,160,71,.35);
+            border-radius:14px;padding:.7rem .9rem;}
+        .learn-banner b{display:block;font-family:'Unbounded',sans-serif;font-size:.75rem;color:#81c784;}
+        .learn-banner span{font-size:.75rem;color:var(--c-muted);}
+        .learn-banner .btn{width:auto;margin:0;padding:.5rem .8rem;font-size:.6rem;white-space:nowrap;}
+        /* reyting */
+        .lb-list{display:flex;flex-direction:column;gap:.3rem;margin-top:.6rem;}
+        .lb-row{display:flex;align-items:center;gap:.55rem;padding:.45rem .55rem;border-radius:10px;cursor:pointer;
+            background:rgba(255,255,255,.025);border:1px solid transparent;transition:background .15s;}
+        .lb-row:hover{background:rgba(255,255,255,.05);}
+        .lb-row.me{border-color:rgba(232,184,75,.4);background:rgba(232,184,75,.07);}
+        .lb-pl{width:26px;text-align:center;font-family:'Unbounded',sans-serif;font-size:.7rem;color:var(--c-muted);flex-shrink:0;}
+        .lb-row:nth-child(-n+3) .lb-pl{font-size:1.05rem;}
+        .lb-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.86rem;}
+        .lb-val{font-size:.78rem;color:var(--c-gold);white-space:nowrap;text-align:right;}
+        .lb-val small{color:var(--c-muted);}
+        .lb-me{margin-top:.6rem;}
+        .lb-me .muted{text-align:center;}
+        /* do'stlar */
+        .fr-list{display:flex;flex-direction:column;gap:.3rem;}
+        .fr-row{display:flex;align-items:center;gap:.55rem;padding:.4rem .5rem;border-radius:10px;background:rgba(255,255,255,.025);}
+        .fr-av{position:relative;flex-shrink:0;}
+        .fr-av .on-dot{position:absolute;right:-1px;bottom:-1px;width:10px;height:10px;border-radius:50%;
+            background:#555;border:2px solid var(--c-surface);}
+        .fr-av .on-dot.on{background:var(--c-green);}
+        .fr-av .on-dot.play{background:var(--c-gold);}
+        .fr-info{flex:1;min-width:0;cursor:pointer;}
+        .fr-name{font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+        .fr-st{font-size:.68rem;color:var(--c-muted);}
+        .fr-row .btn{width:auto;margin:0;padding:.4rem .7rem;font-size:.58rem;white-space:nowrap;}
+        .fr-row .btn:disabled{opacity:.5;cursor:default;}
+        /* profil */
+        .pf-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.25rem;}
+        .pf-av{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;
+            font-size:1.8rem;font-weight:700;color:var(--c-gold);background:linear-gradient(135deg,#2a2230,#1a1620);
+            border:2px solid var(--c-gold);box-shadow:0 0 0 4px rgba(232,184,75,.12);}
+        .pf-av img{width:100%;height:100%;object-fit:cover;}
+        .pf-name{font-family:'Unbounded',sans-serif;font-size:1rem;color:var(--c-text);margin-top:.3rem;}
+        .pf-sub{font-size:.75rem;color:var(--c-muted);}
+        .pf-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;width:100%;margin-top:.7rem;}
+        .pf-stat{background:rgba(255,255,255,.03);border:1px solid var(--c-border);border-radius:10px;padding:.5rem .3rem;}
+        .pf-stat b{display:block;font-family:'Unbounded',sans-serif;font-size:.95rem;color:var(--c-gold);}
+        .pf-stat span{font-size:.62rem;color:var(--c-muted);}
+        .gift-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:.3rem;margin:.3rem 0 .8rem;}
+        .gift-day{border:1px solid var(--c-border);border-radius:9px;padding:.35rem .1rem;text-align:center;font-size:.58rem;
+            color:var(--c-muted);background:rgba(255,255,255,.02);position:relative;}
+        .gift-day i{display:block;font-style:normal;font-size:1rem;margin:.1rem 0;}
+        .gift-day b{display:block;font-size:.6rem;color:var(--c-text);}
+        .gift-day.done{opacity:.45;}
+        .gift-day.done::after{content:'✓';position:absolute;top:1px;right:3px;color:var(--c-green);font-weight:700;}
+        .gift-day.today{border-color:var(--c-gold);background:rgba(232,184,75,.1);color:var(--c-gold);
+            box-shadow:0 0 12px rgba(232,184,75,.2);}
+        .gift-day.big i{font-size:1.25rem;}
+        #giftClaim:disabled{opacity:.55;cursor:default;}
+        .ach-grid{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;}
+        .ach{border:1px solid var(--c-border);border-radius:12px;padding:.55rem;background:rgba(255,255,255,.02);
+            display:flex;flex-direction:column;gap:.2rem;}
+        .ach .ae{font-size:1.4rem;filter:grayscale(1) opacity(.45);}
+        .ach.on{border-color:rgba(232,184,75,.45);background:rgba(232,184,75,.06);}
+        .ach.on .ae{filter:none;}
+        .ach .at{font-size:.74rem;font-weight:700;}
+        .ach .ad{font-size:.64rem;color:var(--c-muted);line-height:1.3;}
+        .ach .ap{height:4px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:.15rem;}
+        .ach .ap div{height:100%;background:var(--c-gold);}
+        .ach .ar{font-size:.6rem;color:var(--c-gold);}
+        .ach.on .ar{color:var(--c-green);}
+        /* boshqa o'yinchi profili */
+        .um-box{max-width:360px;width:100%;position:relative;max-height:86vh;overflow-y:auto;}
+        .um-x{position:absolute;top:.4rem;right:.6rem;background:none;border:none;color:var(--c-muted);font-size:1.4rem;cursor:pointer;}
+        .um-ach{display:flex;flex-wrap:wrap;gap:.25rem;justify-content:center;margin:.6rem 0;font-size:1.2rem;}
+        .um-ach span.off{filter:grayscale(1) opacity(.25);}
+        /* yutuq bildirishnomasi */
+        .toast.ach{border-color:var(--c-gold);background:linear-gradient(135deg,rgba(40,32,12,.97),rgba(22,22,30,.97));
+            color:var(--c-text);display:flex;align-items:center;gap:.6rem;padding:.6rem .9rem;}
+        .toast.ach .te{font-size:1.6rem;animation:popIn .4s cubic-bezier(.175,.885,.32,1.275);}
+        .toast.ach b{display:block;color:var(--c-gold);font-size:.68rem;font-family:'Unbounded',sans-serif;}
+        .toast.coin{border-color:var(--c-gold);color:var(--c-gold);}
+        /* qoidalar va o'rganish */
+        .sub-head{display:flex;align-items:center;justify-content:space-between;width:100%;}
+        .sub-head b{font-family:'Unbounded',sans-serif;color:var(--c-gold);font-size:.85rem;}
+        .rl-sec{width:100%;}
+        .rl-sec h2{margin-bottom:.4rem;}
+        .rl-sec p{font-size:.82rem;line-height:1.5;color:var(--c-text);margin-bottom:.5rem;}
+        .rl-cards{--cw:50px;display:flex;gap:.4rem;flex-wrap:wrap;align-items:flex-end;margin:.4rem 0 .6rem;}
+        .rl-arrow{font-size:1.1rem;color:var(--c-muted);align-self:center;}
+        .rl-fx{display:grid;grid-template-columns:auto 1fr;gap:.5rem .7rem;align-items:center;--cw:44px;}
+        .rl-fx p{margin:0;font-size:.78rem;}
+        .rl-pts{display:grid;grid-template-columns:repeat(9,1fr);gap:.25rem;--cw:min(36px,9vw);text-align:center;}
+        .rl-pts small{display:block;font-size:.62rem;color:var(--c-muted);margin-top:.15rem;}
+        .ln-card{display:flex;flex-direction:column;align-items:center;gap:.8rem;text-align:center;}
+        .ln-q{font-size:.86rem;line-height:1.5;}
+        .ln-q b{color:var(--c-gold);}
+        .ln-top{position:relative;--cw:74px;}
+        .ln-top .penalty-tag{display:block;}
+        .ln-hand{--cw:70px;display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;}
+        .ln-hand .pc{cursor:pointer;transition:transform .15s,box-shadow .15s;}
+        .ln-hand .pc:hover{transform:translateY(-6px);}
+        .ln-hand .pc.ok{box-shadow:0 0 0 3px var(--c-green),0 6px 18px rgba(67,160,71,.4);transform:translateY(-10px);}
+        .ln-hand .pc.bad{animation:shake .4s;box-shadow:0 0 0 3px var(--c-red);}
+        @keyframes shake{0%,100%{translate:0;}20%{translate:-6px;}40%{translate:6px;}60%{translate:-4px;}80%{translate:4px;}}
+        .ln-msg{font-size:.82rem;min-height:1.2em;}
+        .ln-msg.ok{color:#81c784;}
+        .ln-msg.bad{color:var(--c-red2);}
+        .ln-dots{display:flex;gap:.3rem;}
+        .ln-dots i{width:8px;height:8px;border-radius:50%;background:var(--c-border);}
+        .ln-dots i.on{background:var(--c-gold);}
+        #lnDraw,#lnNext{width:auto;padding:.55rem 1.2rem;margin:0;}
     </style>
 </head>
 <body>
@@ -602,9 +737,17 @@
         <div class="logo small"><div class="logo-title">GAME 108</div></div>
         <div class="user-bar">
             <div class="who"><div class="avatar" id="meAvatar">🃏</div><span id="meName">—</span></div>
-            <button class="link-btn" onclick="doLogout()">Chiqish</button>
+            <div class="ub-right">
+                <button class="coin-chip" onclick="goTab('profile')" title="Virtual tangalar — faqat o'yin ichida, pulga almashtirilmaydi">🪙 <b id="meCoins">—</b></button>
+                <button class="gift-btn" id="giftBtn" onclick="openGift()" title="Kunlik sovg'a">🎁</button>
+            </div>
         </div>
 
+        <div class="tab-pane on" data-pane="play">
+        <div class="learn-banner" id="learnBanner">
+            <div><b>Yangimisiz?</b><span>Qoidalarni 2 daqiqada o'ynab o'rganing</span></div>
+            <button class="btn btn-gold" onclick="openLearn()">🎓 Boshlash</button>
+        </div>
         <div class="lobby-card">
             <h2>⚡ Tez o'yin</h2>
             <div class="chips" id="quickChips">
@@ -646,6 +789,9 @@
             </div>
         </div>
 
+        </div>
+
+        <div class="tab-pane" data-pane="tables">
         <div class="lobby-card">
             <div class="section-title"><h2>Ochiq stollar</h2><button class="link-btn" onclick="loadTables()">Yangilash</button></div>
             <div class="chips" id="fltPlayers">
@@ -661,6 +807,100 @@
                 <button class="chip" data-v="SLOW">Sekin</button>
             </div>
             <div class="t-list" id="tableList"><div class="lp-empty">Yuklanmoqda…</div></div>
+        </div>
+        </div>
+
+        <div class="tab-pane" data-pane="top">
+            <div class="lobby-card">
+                <h2>🏆 Faxriy taxta</h2>
+                <div class="chips" id="topChips">
+                    <button class="chip on" data-v="WEEK">Shu hafta</button>
+                    <button class="chip" data-v="ALL">Hamma vaqt</button>
+                    <button class="chip" data-v="COINS">Tangalar</button>
+                </div>
+                <div class="lb-list" id="lbList"><div class="lp-empty">Yuklanmoqda…</div></div>
+                <div class="lb-me" id="lbMe"></div>
+            </div>
+        </div>
+
+        <div class="tab-pane" data-pane="friends">
+            <div class="lobby-card">
+                <h2>🔍 Do'st qidirish</h2>
+                <div class="field"><input id="frSearch" type="text" maxlength="40" autocomplete="off" placeholder="Ism yoki @username"></div>
+                <div class="fr-list" id="frResults"></div>
+            </div>
+            <div class="lobby-card">
+                <div class="section-title"><h2>👥 Do'stlarim</h2><button class="link-btn" onclick="loadFriends()">Yangilash</button></div>
+                <div class="fr-list" id="frList"><div class="lp-empty">Yuklanmoqda…</div></div>
+                <div class="muted" style="margin-top:.7rem">Stol yarating, so'ng kutish xonasida do'stingizni «Chaqirish» tugmasi bilan chaqiring — unga o'yinda yoki Telegram'da xabar boradi.</div>
+            </div>
+        </div>
+
+        <div class="tab-pane" data-pane="profile">
+            <div class="lobby-card pf-head">
+                <div class="pf-av" id="pfAv">🃏</div>
+                <div class="pf-name" id="pfName">—</div>
+                <div class="pf-sub" id="pfSub"></div>
+                <div class="pf-stats" id="pfStats"></div>
+            </div>
+            <div class="lobby-card" id="pfGiftCard">
+                <h2>🎁 Kunlik sovg'a</h2>
+                <div class="gift-strip" id="giftStrip"></div>
+                <button class="btn btn-gold" id="giftClaim" onclick="claimGift()">Olish</button>
+                <div class="muted">Har kuni kirib, seriyani uzmang: 7-kuni eng katta sovg'a. Tangalar faqat o'yin ichida — sotib olinmaydi va pulga almashtirilmaydi.</div>
+            </div>
+            <div class="lobby-card">
+                <div class="section-title"><h2>🏅 Yutuqlar</h2><span class="muted" id="achCount"></span></div>
+                <div class="ach-grid" id="achGrid"></div>
+            </div>
+            <div class="lobby-card">
+                <div class="btn-row">
+                    <button class="btn btn-outline" onclick="openRules()">📖 Qoidalar</button>
+                    <button class="btn btn-outline" onclick="openLearn()">🎓 O'ynab o'rganish</button>
+                </div>
+                <button class="btn btn-outline" style="margin-top:.6rem" onclick="doLogout()">Hisobdan chiqish</button>
+            </div>
+        </div>
+    </div>
+    <nav class="bnav" id="bnav">
+        <button data-tab="play" class="on"><span>🃏</span>O'ynash</button>
+        <button data-tab="tables"><span>📋</span>Stollar</button>
+        <button data-tab="top"><span>🏆</span>Reyting</button>
+        <button data-tab="friends"><span>👥</span>Do'stlar</button>
+        <button data-tab="profile"><span>👤</span>Profil<i class="dot" id="giftDot"></i></button>
+    </nav>
+</div>
+
+<!-- QOIDALAR -->
+<div class="screen scroll-screen hidden" id="s-rules">
+    <div class="col">
+        <div class="sub-head"><button class="link-btn" onclick="closeSub()">← Orqaga</button><b>Qoidalar</b><span></span></div>
+        <div id="rulesBody" style="width:100%;display:flex;flex-direction:column;gap:1rem"></div>
+    </div>
+</div>
+
+<!-- O'YNAB O'RGANISH -->
+<div class="screen scroll-screen hidden" id="s-learn">
+    <div class="col">
+        <div class="sub-head"><button class="link-btn" onclick="closeSub()">← Orqaga</button><b>O'ynab o'rganish</b><div class="ln-dots" id="lnDots"></div></div>
+        <div class="lobby-card ln-card" id="lnCard"></div>
+    </div>
+</div>
+
+<!-- BOSHQA O'YINCHI PROFILI -->
+<div class="center-modal" id="userModal">
+    <div class="modal um-box"><button class="um-x" onclick="closeUser()">×</button><div id="umBody"></div></div>
+</div>
+
+<!-- DO'ST CHAQIRDI -->
+<div class="center-modal" id="inviteModal">
+    <div class="modal" style="text-align:center;max-width:340px">
+        <div style="font-size:2rem">👥</div>
+        <h3 id="invTitle">Taklif</h3>
+        <p id="invText"></p>
+        <div class="btn-row">
+            <button class="btn btn-outline" onclick="closeInvite()">Keyinroq</button>
+            <button class="btn btn-gold" onclick="acceptInvite()">Qo'shilish</button>
         </div>
     </div>
 </div>
@@ -680,6 +920,10 @@
             <div class="lobby-players">
                 <h3 id="wCount">O'yinchilar</h3>
                 <div class="lp-list" id="lpList"></div>
+            </div>
+            <div class="lobby-players" id="wFriendsBox" style="display:none">
+                <h3>Do'stlarni chaqirish</h3>
+                <div class="fr-list" id="wFriends"></div>
             </div>
             <div class="countdown" id="wCountdown"></div>
             <div id="wOwner">
@@ -998,6 +1242,10 @@
                 break;
             case 'DECK_RESHUFFLED':toast('🔄 Deka qayta aralashtirilyapti…','info');break;
             case 'DECK_EMPTY':     applyState(d);logMove(d.playerId,'<span class="ml-fx draw">deka bo&#39;sh — pas</span>');toast('Deka bo\'sh! Navbat o\'tkazildi.','penalty');break;
+            case 'ACHIEVEMENT':    showAch(d);break;
+            case 'COINS':          setCoins(d.coins);if(d.earned>0)coinToast(`+${fmtN(d.earned)} 🪙 ${d.reason||''}`);break;
+            case 'FRIEND_INVITE':  showInvite(d);break;
+            case 'FRIEND_ADDED':   toast(`👥 ${d.name} sizni do'stlar ro'yxatiga qo'shdi`,'info');break;
             case 'REPLACED':       G.replaced=true;toast(d.message,'penalty');wsStatus('err','Boshqa oynada');break;
             case 'ERROR':          onError(d.message||'Xato');break;
         }
@@ -1019,6 +1267,7 @@
             const j=G.pendingJoin;G.pendingJoin=null;
             send({type:'JOIN_TABLE',gameId:j.gameId,invite:j.invite});
         }
+        refreshMe();
         // stolda bo'lsa server TABLE_JOINED yuboradi; bo'lmasa menyu
         setTimeout(()=>{if(!G.gameId)showMenu();},250);
     }
@@ -1026,10 +1275,12 @@
     // ══ MENYU ══
     function showMenu(){
         showScreen('s-menu');
+        goTab(G.tab||'play',true);
+        refreshMe();
         document.getElementById('roundOverlay').classList.remove('show');
         loadTables();
         clearInterval(G.tablesTimer);
-        G.tablesTimer=setInterval(()=>{if(!document.getElementById('s-menu').classList.contains('hidden'))loadTables();},5000);
+        G.tablesTimer=setInterval(()=>{if(!document.getElementById('s-menu').classList.contains('hidden')&&G.tab==='tables')loadTables();},5000);
     }
     function doQuick(){const v=chipValue('quickChips');send({type:'QUICK_GAME',maxPlayers:v?+v:null});}
     function doCreate(){
@@ -1080,7 +1331,7 @@
         G.table=d;G.gameId=d.gameId;G.phase=d.phase;
         if(d.players)G.players=d.players;
         document.getElementById('hRoom').textContent=d.gameId;
-        if(d.phase==='WAITING'||d.phase==='GAME_END'){showScreen('s-wait');renderWait();}
+        if(d.phase==='WAITING'||d.phase==='GAME_END'){showScreen('s-wait');renderWait();loadWaitFriends();}
     }
     function onLobbyUpdate(d){
         syncClock(d);
@@ -1707,6 +1958,313 @@
 
     function wsStatus(cls,lbl){document.getElementById('wsLed').className='ws-led '+cls;document.getElementById('wsLbl').textContent=lbl;}
     function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('hidden',s.id!==id));}
+
+    // ══════════════════════════════════════════
+    //  2-BOSQICH: MENYU, PROFIL, REYTING, DO'STLAR
+    // ══════════════════════════════════════════
+    const fmtN=n=>Number(n||0).toLocaleString('ru-RU');
+    async function apiDel(path){
+        const r=await fetch(path,{method:'DELETE',headers:{Authorization:'Bearer '+G.token}});
+        const j=await r.json().catch(()=>({}));
+        if(!r.ok)throw new Error(j.message||('Xato '+r.status));
+        return j;
+    }
+    function goTab(t,keepScroll){
+        G.tab=t;
+        document.querySelectorAll('#s-menu .tab-pane').forEach(p=>p.classList.toggle('on',p.dataset.pane===t));
+        document.querySelectorAll('#bnav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+        if(!keepScroll)document.getElementById('s-menu').scrollTop=0;
+        if(t==='tables')loadTables();
+        if(t==='top')loadLeaderboard();
+        if(t==='friends')loadFriends();
+        if(t==='profile')loadProfile();
+        const lb=document.getElementById('learnBanner');if(lb)lb.style.display=localStorage.getItem('g108_learned')?'none':'';
+    }
+    document.getElementById('bnav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)goTab(b.dataset.tab);});
+    document.getElementById('topChips').addEventListener('click',e=>{if(e.target.closest('.chip'))setTimeout(loadLeaderboard,0);});
+
+    function setCoins(n){if(n===undefined||n===null)return;G.coins=n;const e=document.getElementById('meCoins');if(e)e.textContent=fmtN(n);}
+    function setGiftReady(on){
+        document.getElementById('giftBtn').classList.toggle('ready',!!on);
+        document.getElementById('giftDot').classList.toggle('show',!!on);
+    }
+    async function refreshMe(){
+        if(!G.token)return;
+        try{const p=await api('/api/profile');G.profile=p;setCoins(p.coins);setGiftReady(p.gift&&p.gift.available);}catch(e){}
+    }
+    function coinToast(msg){toast(msg,'coin');}
+    function showAch(d){
+        setCoins(d.coins);
+        const w=document.getElementById('toasts');const t=document.createElement('div');
+        t.className='toast ach';
+        t.innerHTML=`<span class="te">${esc(d.emoji||'🏅')}</span><span><b>Yangi yutuq!</b>${esc(d.title)} · +${fmtN(d.reward)} 🪙</span>`;
+        w.prepend(t);setTimeout(()=>t.remove(),4500);
+    }
+
+    // ── profil ──
+    async function loadProfile(){
+        try{const p=await api('/api/profile');G.profile=p;renderProfile(p);setCoins(p.coins);setGiftReady(p.gift&&p.gift.available);}
+        catch(e){toast('⚠ '+e.message,'penalty');}
+    }
+    function statTiles(st,coins){
+        const t=[[st.games,"O'yinlar"],[st.wins,"G'alabalar"],[st.winRate+'%',"G'alaba ulushi"],
+                 [st.roundsWon,'Yutgan raundlar'],[st.bestStreak,'Eng uzun seriya'],[st.friends,"Do'stlar"]];
+        if(coins!==undefined)t[5]=[fmtN(coins),'Tangalar'];
+        return t.map(([v,l])=>`<div class="pf-stat"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+    }
+    function renderProfile(p){
+        document.getElementById('pfAv').innerHTML=avatarHtml({username:p.name,photoUrl:p.photoUrl});
+        document.getElementById('pfName').textContent=p.name;
+        const since=p.since?new Date(p.since).toLocaleDateString('uz-UZ'):'';
+        document.getElementById('pfSub').textContent=(p.tgUsername?'@'+p.tgUsername:(p.guest?'Mehmon hisob':''))+(since?` · ${since} dan beri`:'');
+        document.getElementById('pfStats').innerHTML=statTiles(p.stats,p.coins);
+        document.getElementById('achCount').textContent=`${p.achievementsUnlocked}/${p.achievementsTotal}`;
+        const ach=p.achievements.slice().sort((a,b)=>(b.unlocked-a.unlocked)||(b.progress/b.target-a.progress/a.target));
+        document.getElementById('achGrid').innerHTML=ach.map(a=>`<div class="ach ${a.unlocked?'on':''}" title="${esc(a.desc)}">
+            <span class="ae">${esc(a.emoji)}</span><span class="at">${esc(a.title)}</span><span class="ad">${esc(a.desc)}</span>
+            ${a.unlocked?'':`<div class="ap"><div style="width:${Math.round(a.progress/a.target*100)}%"></div></div>`}
+            <span class="ar">${a.unlocked?'✓ Ochilgan':`${a.progress}/${a.target} · +${fmtN(a.reward)} 🪙`}</span></div>`).join('');
+        renderGift(p.gift);
+    }
+    function renderGift(g){
+        if(!g)return;
+        const done=g.available?(g.streak%7):g.day;     // olingan kunlar soni (joriy 7 kunlik aylanada)
+        const today=g.available?g.day:0;
+        document.getElementById('giftStrip').innerHTML=g.rewards.map((r,i)=>{
+            const d=i+1,cls=d<=done?'done':(d===today?'today':'');
+            return `<div class="gift-day ${cls} ${d===7?'big':''}">${d}-kun<i>${d===7?'💰':'🪙'}</i><b>${fmtN(r)}</b></div>`;
+        }).join('');
+        const b=document.getElementById('giftClaim');
+        b.disabled=!g.available;
+        b.textContent=g.available?`🎁 ${fmtN(g.reward)} tangani olish`:'Bugungi sovg\'a olindi — ertaga qaytib keling';
+    }
+    async function claimGift(){
+        const b=document.getElementById('giftClaim');b.disabled=true;
+        try{
+            const r=await api('/api/gift',{});
+            setCoins(r.coins);setGiftReady(false);
+            toast(`🎁 +${fmtN(r.claimed)} tanga! ${r.day}-kun`,'win');
+            renderGift(r);loadProfile();
+        }catch(e){toast('⚠ '+e.message,'penalty');b.disabled=false;}
+    }
+    function openGift(){
+        goTab('profile');
+        setTimeout(()=>document.getElementById('pfGiftCard').scrollIntoView({behavior:'smooth',block:'center'}),200);
+    }
+
+    // ── reyting ──
+    async function loadLeaderboard(){
+        const period=chipValue('topChips')||'WEEK';
+        const el=document.getElementById('lbList'),me=document.getElementById('lbMe');
+        let d;
+        try{d=await api('/api/leaderboard?period='+period);}catch(e){el.innerHTML=`<div class="lp-empty">${esc(e.message)}</div>`;return;}
+        const val=r=>period==='COINS'?`🪙 ${fmtN(r.coins)}`:`${r.wins} g'alaba<br><small>${r.games} o'yin</small>`;
+        el.innerHTML=d.top.length?d.top.map(r=>lbRow(r,val)).join('')
+            :`<div class="lp-empty">${period==='WEEK'?'Bu hafta hali hech kim o\'ynamadi':'Hali natija yo\'q'} — birinchi bo'ling!</div>`;
+        if(d.me&&d.me.place>d.top.length)me.innerHTML=lbRow(d.me,val);
+        else if(!d.me)me.innerHTML=`<div class="muted">Siz hali bu ro'yxatda yo'qsiz — o'yinni oxirigacha o'ynang!</div>`;
+        else me.innerHTML='';
+    }
+    function lbRow(r,val){
+        const medal=['🥇','🥈','🥉'][r.place-1]||r.place;
+        return `<div class="lb-row ${r.id===G.playerId?'me':''}" data-uid="${esc(r.id)}"><span class="lb-pl">${medal}</span>
+            <span class="avatar">${avatarHtml({username:r.name,photoUrl:r.photoUrl})}</span>
+            <span class="lb-name">${esc(r.name)}${r.id===G.playerId?' <small class="muted">(siz)</small>':''}</span><span class="lb-val">${val(r)}</span></div>`;
+    }
+    ['lbList','lbMe'].forEach(id=>document.getElementById(id).addEventListener('click',e=>{
+        const r=e.target.closest('[data-uid]');if(r)openUser(r.dataset.uid);
+    }));
+
+    // ── do'stlar ──
+    function friendRow(f,btn){
+        const st=f.playing?'o\'yinda':f.online?'onlayn':(f.guest?'mehmon':'oflayn');
+        const dot=f.playing?'play':f.online?'on':'';
+        return `<div class="fr-row"><span class="fr-av"><span class="avatar">${avatarHtml({username:f.name,photoUrl:f.photoUrl})}</span><i class="on-dot ${dot}"></i></span>
+            <div class="fr-info" data-uid="${esc(f.id)}"><div class="fr-name">${esc(f.name)}</div>
+            <div class="fr-st">${f.tgUsername?'@'+esc(f.tgUsername)+' · ':''}${st}</div></div>${btn||''}</div>`;
+    }
+    function canInviteNow(){return !!(G.gameId&&G.table&&G.table.phase==='WAITING');}
+    async function loadFriends(){
+        const el=document.getElementById('frList');
+        let l=[];
+        try{l=await api('/api/friends');}catch(e){el.innerHTML=`<div class="lp-empty">${esc(e.message)}</div>`;return;}
+        el.innerHTML=l.length?l.map(f=>friendRow(f,
+            canInviteNow()?`<button class="btn btn-gold" data-inv="${esc(f.id)}">Chaqirish</button>`
+                         :`<button class="btn btn-outline" data-del="${esc(f.id)}" title="Do'stlardan olib tashlash">✕</button>`)).join('')
+            :'<div class="lp-empty">Hali do\'stlar yo\'q — yuqorida ism yoki @username bo\'yicha qidiring</div>';
+    }
+    let _frT;
+    document.getElementById('frSearch').addEventListener('input',e=>{
+        clearTimeout(_frT);const q=e.target.value.trim();
+        const el=document.getElementById('frResults');
+        if(q.replace(/^@/,'').length<2){el.innerHTML='';return;}
+        _frT=setTimeout(async()=>{
+            let l=[];try{l=await api('/api/users/search?q='+encodeURIComponent(q));}catch(err){}
+            el.innerHTML=l.length?l.map(f=>friendRow(f,f.friend?'<button class="btn btn-outline" disabled>✓ Do\'st</button>'
+                :`<button class="btn btn-gold" data-add="${esc(f.id)}">+ Qo'shish</button>`)).join('')
+                :'<div class="lp-empty">Hech kim topilmadi</div>';
+        },350);
+    });
+    async function frAction(e){
+        const t=e.target;
+        const add=t.closest('[data-add]'),del=t.closest('[data-del]'),inv=t.closest('[data-inv]'),info=t.closest('.fr-info');
+        try{
+            if(add){add.disabled=true;await api('/api/friends/'+add.dataset.add,{});add.textContent='✓ Do\'st';toast('Do\'st qo\'shildi 👥','win');loadFriends();}
+            else if(del){if(!confirm('Do\'stlar ro\'yxatidan olib tashlaysizmi?'))return;await apiDel('/api/friends/'+del.dataset.del);loadFriends();}
+            else if(inv){await inviteFriend(inv.dataset.inv,inv);}
+            else if(info){openUser(info.dataset.uid);}
+        }catch(err){toast('⚠ '+err.message,'penalty');if(add)add.disabled=false;}
+    }
+    ['frList','frResults','wFriends'].forEach(id=>document.getElementById(id).addEventListener('click',frAction));
+    async function inviteFriend(id,btn){
+        if(btn)btn.disabled=true;
+        try{
+            const r=await api(`/api/friends/${id}/invite`,{});
+            toast(r.online?'Taklif yuborildi ✓':'Telegram orqali taklif yuborildi ✓','win');
+            if(btn){btn.textContent='Yuborildi';setTimeout(()=>{btn.disabled=false;btn.textContent='Chaqirish';},20000);}
+        }catch(e){toast('⚠ '+e.message,'penalty');if(btn)btn.disabled=false;}
+    }
+    async function loadWaitFriends(){
+        const box=document.getElementById('wFriendsBox'),el=document.getElementById('wFriends');
+        let l=[];try{l=await api('/api/friends');}catch(e){}
+        const here=new Set((G.players||[]).map(p=>p.id));
+        l=l.filter(f=>!here.has(f.id));
+        box.style.display=l.length?'':'none';
+        el.innerHTML=l.map(f=>friendRow(f,`<button class="btn btn-gold" data-inv="${esc(f.id)}">Chaqirish</button>`)).join('');
+    }
+    function showInvite(d){
+        G.invite=d;
+        document.getElementById('invTitle').textContent=`${d.fromName} sizni chaqiryapti`;
+        document.getElementById('invText').textContent=`Stol ${d.gameId} · ${d.players}/${d.maxPlayers} o'yinchi`;
+        document.getElementById('inviteModal').classList.add('show');
+    }
+    function closeInvite(){document.getElementById('inviteModal').classList.remove('show');}
+    function acceptInvite(){
+        const d=G.invite;closeInvite();if(!d)return;
+        if(G.gameId){
+            if(G.phase==='PLAYING'&&!confirm('Hozirgi o\'yindan chiqasizmi? O\'rningizga kompyuter o\'ynaydi.'))return;
+            send({type:'LEAVE_TABLE'});
+        }
+        G.lastJoinCode=d.gameId;
+        setTimeout(()=>send({type:'JOIN_TABLE',gameId:d.gameId,invite:d.invite}),G.gameId?300:0);
+    }
+
+    // ── boshqa o'yinchi profili ──
+    async function openUser(id){
+        if(!id)return;
+        if(id===G.playerId){closeUser();showScreen('s-menu');goTab('profile');return;}
+        let p;try{p=await api('/api/profile/'+encodeURIComponent(id));}catch(e){toast('⚠ '+e.message,'penalty');return;}
+        const ach=p.achievements.map(a=>`<span class="${a.unlocked?'':'off'}" title="${esc(a.title)}">${esc(a.emoji)}</span>`).join('');
+        document.getElementById('umBody').innerHTML=`<div class="pf-head">
+            <div class="pf-av">${avatarHtml({username:p.name,photoUrl:p.photoUrl})}</div>
+            <div class="pf-name">${esc(p.name)}</div>
+            <div class="pf-sub">${p.tgUsername?'@'+esc(p.tgUsername):(p.guest?'Mehmon':'')}</div>
+            <div class="pf-stats">${statTiles(p.stats)}</div>
+            <div class="muted" style="margin-top:.6rem">Yutuqlar: ${p.achievementsUnlocked}/${p.achievementsTotal}</div>
+            <div class="um-ach">${ach}</div>
+            ${p.friend?`<button class="btn btn-outline" onclick="umFriend('${esc(p.id)}',false)">Do'stlardan olib tashlash</button>`
+                      :`<button class="btn btn-gold" onclick="umFriend('${esc(p.id)}',true)">👥 Do'st qilib qo'shish</button>`}
+        </div>`;
+        document.getElementById('userModal').classList.add('show');
+    }
+    function closeUser(){document.getElementById('userModal').classList.remove('show');}
+    document.getElementById('userModal').addEventListener('click',e=>{if(e.target.id==='userModal')closeUser();});
+    async function umFriend(id,add){
+        try{
+            if(add){await api('/api/friends/'+id,{});toast('Do\'st qo\'shildi 👥','win');}
+            else{await apiDel('/api/friends/'+id);}
+            openUser(id);if(G.tab==='friends')loadFriends();
+        }catch(e){toast('⚠ '+e.message,'penalty');}
+    }
+
+    // ══ QOIDALAR (rasmli) ══
+    function closeSub(){showScreen('s-menu');goTab(G.tab||'play',true);}
+    function openRules(){renderRules();showScreen('s-rules');document.getElementById('s-rules').scrollTop=0;}
+    function renderRules(){
+        const C=(s,r)=>cardHtml({suit:s,rank:r});
+        const sec=(t,h)=>`<div class="lobby-card rl-sec"><h2>${t}</h2>${h}</div>`;
+        const fx=(c,t)=>`${c}<p>${t}</p>`;
+        document.getElementById('rulesBody').innerHTML=
+        sec('🎯 Maqsad',`<p>Kartalaringizdan <b>birinchi bo'lib</b> qutuling. Raund tugaganda boshqalarning qo'lida qolgan kartalar ularga <b>ball</b> bo'lib yoziladi.</p>
+            <p>Kimdir <b>108</b> ga yetsa — o'yin tugaydi. <b>Eng kam</b> ball to'plagan o'yinchi g'olib.</p>`)+
+        sec('🃏 Qanday yuriladi',`<p>Maydondagi kartaga bir xil <b>mast</b> yoki bir xil <b>qiymat</b> yuriladi.</p>
+            <div class="rl-cards">${C('HEARTS','NINE')}<span class="rl-arrow">→</span>${C('HEARTS','SIX')}${C('CLUBS','NINE')}</div>
+            <p>Mos karta bo'lmasa — dekadan <b>1 ta</b> olasiz («Olaman»). Mos kelsa yurasiz, bo'lmasa «Pas».</p>`)+
+        sec('⭐ Maxsus kartalar',`<div class="rl-fx">
+            ${fx(C('SPADES','SIX'),'<b>6</b> — keyingi o\'yinchi <b>+1</b> karta oladi. 6 bilan javob berilsa, jarima ortib keyingiga o\'tadi.')}
+            ${fx(C('HEARTS','SEVEN'),'<b>7</b> — keyingi o\'yinchi <b>+2</b> karta oladi. 7 bilan javob berish mumkin.')}
+            ${fx(C('SPADES','KING'),'<b>K♠</b> — keyingi o\'yinchi <b>+4</b> karta oladi.')}
+            ${fx(C('DIAMONDS','ACE'),'<b>Tuz</b> — keyingi o\'yinchi navbatini o\'tkazib yuboradi.')}
+            ${fx(C('CLUBS','EIGHT'),'<b>8</b> — yana o\'zingiz yurasiz. 8 bilan raundni tugatib bo\'lmaydi.')}
+            ${fx(C('HEARTS','QUEEN'),'<b>Dama</b> — istalgan kartaga yuriladi, keyingi mastni siz tanlaysiz. Dama bilan tugatsangiz <b>−20</b>, Q♠ bilan <b>−40</b> ball!')}
+            </div>`)+
+        sec('🔢 Kartalar bali',`<p>Raund oxirida qo'lda qolgan kartalar:</p><div class="rl-pts">${
+            ['SIX','SEVEN','EIGHT','NINE','TEN','JACK','QUEEN','KING','ACE'].map(r=>`<div>${C(r==='NINE'?'SPADES':'HEARTS',r)}<small>${RANK_PTS[r]}</small></div>`).join('')}</div>
+            <p style="margin-top:.6rem"><b>9</b> — 0 ball. Og'ir kartalardan (tuz, 10) avvalroq qutuling.</p>`)+
+        sec('🔄 107 → 0',`<p>Ballingiz <b>aynan 107</b> bo'lsa — u <b>0</b> ga qaytadi!</p>`)+
+        `<button class="btn btn-gold" onclick="openLearn()">🎓 O'ynab o'rganish</button>`;
+    }
+
+    // ══ O'YNAB O'RGANISH ══
+    const LEARN=[
+        {q:'Maydonda <b>9♥</b>. Bir xil <b>qiymat</b> (9) yoki bir xil <b>mast</b> (♥) bilan yurish mumkin. Qaysi kartani yurasiz?',
+         top:['HEARTS','NINE'],hand:[['SPADES','KING'],['CLUBS','NINE'],['DIAMONDS','SEVEN']],ok:['CLUBSNINE'],
+         yes:'To\'g\'ri! 9 ga 9 yuriladi — mast muhim emas.',no:'Bu karta na 9, na ♥. Yana urinib ko\'ring.'},
+        {q:'Maydonda <b>10♠</b>. Endi mast bo\'yicha topib ko\'ring.',
+         top:['SPADES','TEN'],hand:[['HEARTS','EIGHT'],['SPADES','JACK'],['DIAMONDS','ACE']],ok:['SPADESJACK'],
+         yes:'Barakalla! ♠ ustiga ♠ yuriladi.',no:'Mast (♠) yoki qiymat (10) mos kelishi kerak.'},
+        {q:'Maydonda <b>10♠</b>, lekin qo\'lingizda mos karta yo\'q. Nima qilasiz?',
+         top:['SPADES','TEN'],hand:[['CLUBS','KING'],['HEARTS','JACK']],ok:['draw'],
+         yes:'To\'g\'ri! Dekadan 1 ta karta olasiz. Mos kelsa — yurasiz, kelmasa «Pas» bosasiz.',no:'Bu kartalar 10♠ ga mos emas. «Olaman» ni bosing.'},
+        {q:'Raqib <b>7♠</b> yurdi — sizga <b>+2</b>. Lekin <b>7</b> bilan javob bersangiz, jarima ortib keyingi o\'yinchiga o\'tadi!',
+         top:['SPADES','SEVEN'],pen:2,hand:[['SPADES','NINE'],['HEARTS','SEVEN'],['DIAMONDS','QUEEN']],ok:['HEARTSSEVEN'],
+         yes:'Zo\'r! Endi keyingi o\'yinchi +4 karta oladi (yoki u ham 7 bilan javob beradi).',no:'Jarima paytida faqat 7 bilan javob berish mumkin — dama ham yordam bermaydi.'},
+        {q:'Maydonda <b>10♣</b>. <b>Dama</b> istalgan kartaga yuriladi va keyingi mastni o\'zingiz tanlaysiz.',
+         top:['CLUBS','TEN'],hand:[['DIAMONDS','EIGHT'],['HEARTS','QUEEN'],['SPADES','SIX']],ok:['HEARTSQUEEN'],
+         yes:'Ajoyib! Raundni dama bilan tugatsangiz −20, Q♠ bilan esa −40 ball olasiz!',no:'Bu karta 10♣ ga mos emas. Damani sinab ko\'ring.'},
+        {q:'Raund tugash arafasida. Qo\'lda qolgan kartalar <b>ball</b> bo\'lib yoziladi (kam ball — yaxshi). Ikkalasi ham mos — qaysi biridan avval qutulasiz?',
+         top:['DIAMONDS','NINE'],hand:[['DIAMONDS','ACE'],['SPADES','NINE']],ok:['DIAMONDSACE'],
+         yes:'To\'g\'ri! Tuz — 11 ball, 9 esa 0 ball. Og\'ir kartalardan avval qutuling.',no:'9 qo\'lda qolsa 0 ball, tuz esa 11 ball. Og\'irini avval tashlang.'},
+    ];
+    function openLearn(){G.learn={i:0,done:false};renderLearn();showScreen('s-learn');}
+    function renderLearn(){
+        const L=G.learn,card=document.getElementById('lnCard');
+        document.getElementById('lnDots').innerHTML=LEARN.map((_,i)=>`<i class="${i<=L.i?'on':''}"></i>`).join('');
+        if(L.i>=LEARN.length){
+            localStorage.setItem('g108_learned','1');
+            card.innerHTML=`<div style="font-size:2.4rem">🎉</div><div class="ln-q"><b>Tayyorsiz!</b><br>Endi botlarga qarshi haqiqiy o'yinda sinab ko'ring.</div>
+                <button class="btn btn-gold" onclick="learnPlay()">🃏 Botlarga qarshi o'ynash</button>
+                <button class="btn btn-outline" onclick="openRules()">📖 To'liq qoidalar</button>`;
+            return;
+        }
+        const st=LEARN[L.i];
+        card.innerHTML=`<div class="ln-q">${st.q}</div>
+            <div class="ln-top">${cardHtml({suit:st.top[0],rank:st.top[1]})}${st.pen?`<div class="penalty-tag">+${st.pen}</div>`:''}</div>
+            <div class="ln-hand" id="lnHand">${st.hand.map(([su,r])=>cardHtml({suit:su,rank:r},'','data-k="'+su+r+'"')).join('')}</div>
+            <button class="btn btn-outline" id="lnDraw">🂠 Olaman</button>
+            <div class="ln-msg" id="lnMsg"></div>
+            <button class="btn btn-gold" id="lnNext" style="display:none">Keyingi →</button>`;
+        document.getElementById('lnHand').addEventListener('click',e=>{const c=e.target.closest('[data-k]');if(c)learnPick(c.dataset.k,c);});
+        document.getElementById('lnDraw').onclick=()=>learnPick('draw',null);
+        document.getElementById('lnNext').onclick=()=>{L.i++;renderLearn();};
+    }
+    function learnPick(k,el){
+        const L=G.learn,st=LEARN[L.i];if(!st||L.solved===L.i)return;
+        const msg=document.getElementById('lnMsg');
+        if(st.ok.includes(k)){
+            L.solved=L.i;
+            if(el)el.classList.add('ok');
+            msg.className='ln-msg ok';msg.textContent='✓ '+st.yes;
+            document.getElementById('lnNext').style.display='';
+            document.getElementById('lnDraw').disabled=true;
+        }else{
+            if(el){el.classList.remove('bad');void el.offsetWidth;el.classList.add('bad');}
+            msg.className='ln-msg bad';
+            msg.textContent=k==='draw'?'Sizda mos karta bor — yurish foydaliroq.':st.no;
+        }
+    }
+    function learnPlay(){showScreen('s-menu');goTab('play',true);send({type:'QUICK_GAME',maxPlayers:2});}
+
     function toast(msg,type=''){
         const w=document.getElementById('toasts');const t=document.createElement('div');
         t.className='toast '+type;t.textContent=msg;w.prepend(t);

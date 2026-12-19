@@ -51,10 +51,11 @@ public class GameService {
     private final long nextRoundMs;
     private final long botDelayMs;
     private int botCounter = 0;
-    private GameEndListener gameEndListener;
+    private List<GameEndListener> gameEndListeners = List.of();
 
+    /** O'yin tugaganda chaqiriladiganlar: Telegram xabari, statistika va yutuqlar ... */
     @Autowired(required = false)
-    public void setGameEndListener(GameEndListener l) { this.gameEndListener = l; }
+    public void setGameEndListeners(List<GameEndListener> l) { this.gameEndListeners = l == null ? List.of() : l; }
 
     @Autowired
     public GameService(SessionManager sessionManager, GameScheduler scheduler, ResultRepository results,
@@ -80,6 +81,8 @@ public class GameService {
     }
 
     public String tableOf(String playerId) { return tableOf.get(playerId); }
+
+    public GameState getGameOrNull(String gameId) { return gameId == null ? null : games.get(gameId.toUpperCase()); }
 
     // ══════════════════════════════════════════
     //  3. O'YIN BOSHLASH
@@ -208,6 +211,7 @@ public class GameService {
         player.removeCard(card);
         state.placeCard(card);
         state.clearQueenState();
+        if (card.isSpadesKing()) player.setSpadesKings(player.getSpadesKings() + 1);
         // Karta yurildi — yangi yurish boshlanadi (8 da navbat shu o'yinchida qoladi,
         // u yana 1 marta karta olishi mumkin bo'ladi)
         state.setCurrentPlayerDrew(false);
@@ -431,7 +435,10 @@ public class GameService {
         int winnerScore = 0;
         if (lastCard != null && lastCard.isQueen()) {
             winnerScore = lastCard.isSpadesQueen() ? -40 : -20;
+            if (lastCard.isSpadesQueen()) winner.setSpadesQueenFinishes(winner.getSpadesQueenFinishes() + 1);
+            else winner.setQueenFinishes(winner.getQueenFinishes() + 1);
         }
+        winner.setRoundsWon(winner.getRoundsWon() + 1);
         winner.setTotalScore(winner.getTotalScore() + winnerScore);
 
         // ── PENALTY KARTALAR AVVAL BERILADI ───────────────────────
@@ -459,6 +466,7 @@ public class GameService {
             if (newTotal == 107) {
                 log.debug("{} 107 ga yetdi → 0 ga qaytdi!", p.getUsername());
                 p.setTotalScore(0);
+                p.setResets107(p.getResets107() + 1);
                 broadcast(state, GameMessage.of("RESET_107", state.getGameId(),
                         Map.of("playerId", p.getId(), "username", p.getUsername())));
             } else {
@@ -518,8 +526,8 @@ public class GameService {
             state.setResultSaved(true);
             try { results.save(state); }
             catch (Exception e) { log.warn("Natijani saqlab bo'lmadi: {}", e.getMessage()); }
-            if (gameEndListener != null) {
-                try { gameEndListener.gameEnded(state); }
+            for (GameEndListener l : gameEndListeners) {
+                try { l.gameEnded(state); }
                 catch (Exception e) { log.warn("O'yin tugashi xabari: {}", e.getMessage()); }
             }
         }
@@ -791,6 +799,7 @@ public class GameService {
         s.getPlayers().removeIf(p -> !p.isBot() && !p.getId().equals(requesterId) && !p.isConnected());
         s.getPlayers().forEach(p -> {
             p.setTotalScore(0); p.getHand().clear(); p.setReady(false); p.setMissedTurns(0);
+            p.resetGameStats();
         });
         s.setPhase(GameState.Phase.WAITING);
         s.setRoundNumber(0);

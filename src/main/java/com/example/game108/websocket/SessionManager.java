@@ -58,6 +58,12 @@ public class SessionManager {
 
     public String getPlayerId(WebSocketSession session) { return playerOf.get(session.getId()); }
 
+    /** O'yinchi hozir ulanganmi (do'stlar ro'yxatida "onlayn") */
+    public boolean isOnline(String playerId) {
+        WebSocketSession s = byPlayer.get(playerId);
+        return s != null && s.isOpen();
+    }
+
     public void sendToPlayer(String playerId, GameMessage msg) {
         WebSocketSession s = byPlayer.get(playerId);
         if (s != null) send(s, toJson(msg));
