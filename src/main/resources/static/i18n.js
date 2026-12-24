@@ -16,13 +16,8 @@
     function detect() {
         const saved = localStorage.getItem('g108_lang');
         if (saved === 'uz' || saved === 'ru' || saved === 'en') return saved;
-        let l = '';
-        try { l = (window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe
-            && Telegram.WebApp.initDataUnsafe.user && Telegram.WebApp.initDataUnsafe.user.language_code) || ''; } catch (e) {}
-        l = (l || navigator.language || 'uz').toLowerCase();
-        if (l.startsWith('uz')) return 'uz';
-        if (/^(ru|kk|ky|tg|be|uk)/.test(l)) return 'ru';
-        if (l.startsWith('en')) return 'en';
+        // Standart til — o'zbekcha (asosiy auditoriya). Telegram/brauzer tiliga
+        // qaramaydi; foydalanuvchi Sozlamalardan rus/ingliz tiliga o'tishi mumkin.
         return 'uz';
     }
     const LANG = detect();
