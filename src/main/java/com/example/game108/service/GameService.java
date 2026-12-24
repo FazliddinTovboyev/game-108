@@ -201,6 +201,7 @@ public class GameService {
 
     private void doPlayCard(GameState state, String playerId, Card card, Card.Suit chosenSuit) {
         validateTurn(state, playerId);
+        state.setSkipRun(0);   // karta o'ynaldi — patt hisoblagichi nolga
 
         Player player = state.findPlayer(playerId);
         if (player == null || !player.hasCard(card))
@@ -1083,6 +1084,7 @@ public class GameService {
 
     /** O'yinchi o'zi biror harakat qildi — "kompyuter o'ynayapti" rejimidan chiqadi */
     private void humanActed(GameState state, String playerId) {
+        state.setSkipRun(0);   // odam harakat qildi — patt hisoblagichi nolga
         Player p = state.findPlayer(playerId);
         if (p != null && !p.isBot()) { p.setMissedTurns(0); p.setConnected(true); }
     }
@@ -1136,15 +1138,30 @@ public class GameService {
             botStep(s, cur);
             return;
         }
-        // Odam: vaqti tugadi — o'rniga butun navbat o'ynaladi
+        // Odam: vaqti tugadi — o'rniga O'YNAMAYMIZ, navbatni o'tkazib yuboramiz
         if (cur.isConnected() && cur.getMissedTurns() < 2) cur.setMissedTurns(cur.getMissedTurns() + 1);
-        log.debug("[{}] {} vaqti tugadi — avtomatik yurish", gameId, cur.getUsername());
+        log.debug("[{}] {} vaqti tugadi — navbat o'tkazildi", gameId, cur.getUsername());
         sendToPlayer(cur.getId(), GameMessage.of("AUTO_MOVE", gameId, Map.of(
-                "message", "Vaqt tugadi — siz o'rningizga yurildi")));
-        for (int i = 0; i < 8; i++) {
-            if (s.getPhase() != GameState.Phase.PLAYING || s.getCurrentPlayer() != cur) break;
-            botStep(s, cur);
+                "message", "Vaqtingiz tugadi — navbat o'tkazildi")));
+        skipTurn(s, cur);
+    }
+
+    /**
+     * Vaqt tugaganda: o'yinchi o'rniga karta o'ynalmaydi. Faqat navbat o'tkaziladi.
+     * Jarima bo'lsa — uni o'tkazib bo'lmaydi, majburiy olinadi (aks holda o'yin to'xtaydi).
+     * Hamma ketma-ket o'tkazaversa (patt) — stol pauzaga olinadi.
+     */
+    private void skipTurn(GameState s, Player p) {
+        if (s.isPenaltyActive()) { doDrawCard(s, p.getId()); return; }  // jarimani o'tkazib bo'lmaydi
+        int limit = Math.max(s.getPlayers().size() * 3, 3);
+        if (s.getSkipRun() + 1 >= limit) {       // hamma passiv — stolni pauzaga olamiz (cheksiz aylanmasin)
+            s.setTurnDeadline(0);
+            log.info("[{}] hamma o'yinchi passiv — stol pauzada", s.getGameId());
+            return;
         }
+        s.setSkipRun(s.getSkipRun() + 1);
+        s.nextTurn();
+        broadcastGameState(s, "TURN_PASSED", Map.of("playerId", p.getId(), "skipped", true));
     }
 
     /** Bot (yoki odam o'rniga) bitta qoidaga mos qadam */

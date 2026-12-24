@@ -20,6 +20,7 @@ public class GameState {
     private int  currentPlayerIndex  = 0;
     private int  dealerIndex         = 0;
     private int  roundNumber         = 0;
+    private int  skipRun             = 0;   // ketma-ket avtomatik o'tkazishlar (patt holatiga qarshi)
 
     /**
      * Joriy o'yinchi shu navbatda yerdan karta oldimi.

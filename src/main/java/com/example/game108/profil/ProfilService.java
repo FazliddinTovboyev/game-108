@@ -47,7 +47,7 @@ public class ProfilService {
                 rs.getInt("games"), rs.getInt("wins"), rs.getInt("online_games"), rs.getInt("rounds_won"),
                 rs.getInt("queen_finishes"), rs.getInt("spades_queen_finishes"), rs.getInt("resets_107"),
                 rs.getInt("spades_kings"), rs.getInt("clean_wins"), rs.getInt("win_streak"),
-                rs.getInt("best_streak"), friends, gift), uid);
+                rs.getInt("best_streak"), friends, gift, rs.getInt("rating")), uid);
         return l.isEmpty() ? Statistika.empty(friends, gift) : l.get(0);
     }
 
@@ -188,14 +188,24 @@ public class ProfilService {
 
     // ══ reyting (faxriy taxta) ══
 
-    public enum Davr { WEEK, ALL, COINS }
+    public enum Davr { RATING, WEEK, ALL, COINS }
 
     public Map<String, Object> leaderboard(Davr davr, Long meId) {
         List<Map<String, Object>> rows;
-        if (davr == Davr.COINS) {
+        if (davr == Davr.RATING) {
+            // ELO reyting bali — faqat onlayn (kamida 2 odam) o'ynaganlar
+            rows = jdbc.query("""
+                    SELECT u.id, u.display_name, u.photo_url, u.coins, s.rating, s.games, s.wins
+                    FROM user_stats s JOIN users u ON u.id = s.user_id
+                    WHERE s.online_games > 0
+                    ORDER BY s.rating DESC, s.wins DESC, u.id
+                    LIMIT 500""",
+                    (rs, i) -> row(rs.getLong("id"), rs.getString("display_name"), rs.getString("photo_url"),
+                            rs.getInt("games"), rs.getInt("wins"), rs.getLong("coins"), rs.getInt("rating")));
+        } else if (davr == Davr.COINS) {
             rows = jdbc.query("SELECT id, display_name, photo_url, coins FROM users ORDER BY coins DESC, id LIMIT 500",
                     (rs, i) -> row(rs.getLong("id"), rs.getString("display_name"), rs.getString("photo_url"),
-                            0, 0, rs.getLong("coins")));
+                            0, 0, rs.getLong("coins"), 0));
         } else {
             Instant since = davr == Davr.WEEK
                     ? today().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).atStartOfDay(ZONA).toInstant()
@@ -211,7 +221,7 @@ public class ProfilService {
                     ORDER BY wins DESC, games DESC, u.id
                     LIMIT 500""",
                     (rs, i) -> row(rs.getLong("id"), rs.getString("display_name"), rs.getString("photo_url"),
-                            rs.getInt("games"), rs.getInt("wins"), rs.getLong("coins")),
+                            rs.getInt("games"), rs.getInt("wins"), rs.getLong("coins"), 0),
                     Timestamp.from(since));
         }
         Map<String, Object> me = null;
@@ -226,7 +236,7 @@ public class ProfilService {
         return out;
     }
 
-    private static Map<String, Object> row(long id, String name, String photo, int games, int wins, long coins) {
+    private static Map<String, Object> row(long id, String name, String photo, int games, int wins, long coins, int rating) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", "u" + id);
         m.put("name", name);
@@ -234,6 +244,7 @@ public class ProfilService {
         m.put("games", games);
         m.put("wins", wins);
         m.put("coins", coins);
+        m.put("rating", rating);
         return m;
     }
 
@@ -257,6 +268,7 @@ public class ProfilService {
         Map<String, Object> m = l.get(0);
         Statistika s = stats(uid);
         Map<String, Object> st = new LinkedHashMap<>();
+        st.put("rating", s.rating());
         st.put("games", s.games());
         st.put("wins", s.wins());
         st.put("winRate", s.winRate());

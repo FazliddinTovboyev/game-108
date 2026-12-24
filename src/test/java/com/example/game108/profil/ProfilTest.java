@@ -99,6 +99,50 @@ class ProfilTest {
     }
 
     @Test
+    void elo_reyting_golibga_qoshiladi_maglubdan_ayriladi() {
+        User a = users.createGuest("EloA");
+        User b = users.createGuest("EloB");
+        assertEquals(1000, profil.stats(a.id()).rating());
+        assertEquals(1000, profil.stats(b.id()).rating());
+
+        // a yutadi (kam ball), b yutqazadi; uchinchi — bot (ELO'ga kirmaydi)
+        yozuvchi.gameEnded(oyin(a, 0, b, 80));
+        int ra = profil.stats(a.id()).rating();
+        int rb = profil.stats(b.id()).rating();
+        // teng kuchda (1000-1000), K=32, n=2 → g'olib +16, mag'lub −16 (nol yig'indili)
+        assertEquals(1016, ra, "g'olib ball oladi");
+        assertEquals(984, rb, "mag'lub ball beradi");
+        assertEquals(ra - 1000, 1000 - rb, "nol yig'indili: g'olib oqqani = mag'lub bergani");
+
+        // reyting faxriy taxtasi: onlayn o'ynaganlar, a yuqorida
+        Map<String, Object> lb = profil.leaderboard(ProfilService.Davr.RATING, a.id());
+        @SuppressWarnings("unchecked") List<Map<String, Object>> top = (List<Map<String, Object>>) lb.get("top");
+        int ia = -1, ib = -1;
+        for (int i = 0; i < top.size(); i++) {
+            if (a.playerId().equals(top.get(i).get("id"))) ia = i;
+            if (b.playerId().equals(top.get(i).get("id"))) ib = i;
+        }
+        assertTrue(ia >= 0 && ib > ia, "a=" + ia + " b=" + ib);
+        assertEquals(1016, top.get(ia).get("rating"));
+    }
+
+    @Test
+    void elo_mashq_oyini_reytingga_tasir_qilmaydi() {
+        User a = users.createGuest("EloMashq");
+        // bitta odam + botlar: online emas, ELO yo'q
+        GameState s = new GameState();
+        s.setGameId("M" + System.nanoTime() % 100000);
+        s.setRoundNumber(3);
+        Player me = new Player(a.playerId(), a.displayName());
+        me.setTotalScore(0);
+        Player bot = Player.bot("bot-1", "Bot");
+        bot.setTotalScore(90);
+        s.getPlayers().addAll(List.of(me, bot));
+        yozuvchi.gameEnded(s);
+        assertEquals(1000, profil.stats(a.id()).rating(), "bir odamli o'yin reytingni o'zgartirmaydi");
+    }
+
+    @Test
     void kunlik_sovga_seriya_bilan() {
         User u = users.createGuest("Sovgachi");
         Instant d1 = LocalDate.of(2026, 12, 1).atTime(10, 0).atZone(ProfilService.ZONA).toInstant();

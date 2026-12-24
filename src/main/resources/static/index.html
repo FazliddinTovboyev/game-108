@@ -477,6 +477,7 @@
             border:1px solid rgba(0,0,0,.06);pointer-events:none;}
         .pc-idx{position:absolute;top:.28em;left:.3em;display:flex;flex-direction:column;align-items:center;z-index:2;}
         .pc-idx b{font-family:'Unbounded',sans-serif;font-size:1.12em;font-weight:700;letter-spacing:-.05em;}
+        .pc-idx b.two{font-size:.84em;letter-spacing:.01em;}
         .pc-idx i{font-style:normal;font-size:.95em;margin-top:.08em;}
         .pc-idx.br{top:auto;left:auto;bottom:.28em;right:.3em;transform:rotate(180deg);}
         .pc-pt{position:absolute;top:.34em;right:.36em;font-family:'Unbounded',sans-serif;font-size:.5em;font-weight:700;
@@ -872,7 +873,8 @@
             <div class="lobby-card">
                 <h2>🏆 Faxriy taxta</h2>
                 <div class="chips" id="topChips">
-                    <button class="chip on" data-v="WEEK">Shu hafta</button>
+                    <button class="chip on" data-v="RATING">Reyting</button>
+                    <button class="chip" data-v="WEEK">Shu hafta</button>
                     <button class="chip" data-v="ALL">Hamma vaqt</button>
                     <button class="chip" data-v="COINS">Tangalar</button>
                 </div>
@@ -1822,7 +1824,7 @@
         if(n)body=`<div class="pc-pips">${PIPS[n].map(([x,y])=>`<span class="pip ${y>50?'f':''}" style="left:${x}%;top:${y}%">${sym}</span>`).join('')}</div>`;
         else if(c.rank==='ACE')body=`<div class="pc-ace">${sym}</div>`;
         else{const h=`${FIG[c.rank]||lbl}<small>${sym}</small>`;body=`<div class="pc-court"><div class="half">${h}</div><div class="half f">${h}</div></div>`;}
-        const idx=`<b>${lbl}</b><i>${sym}</i>`;
+        const idx=`<b${lbl.length>1?' class="two"':''}>${lbl}</b><i>${sym}</i>`;
         return `<div class="pc ${isR?'red':''} ${cls||''}" ${attrs||''}><div class="pc-idx">${idx}</div><span class="pc-pt ${pts===0?'z':''}">${pts}</span>`+
             `${fx?`<span class="pc-fx ${fx[1]}">${fx[0]}</span>`:''}${body}<div class="pc-idx br">${idx}</div></div>`;
     }
@@ -2145,9 +2147,9 @@
         loadShop();renderSettings();
     }
     function statTiles(st,coins){
-        const t=[[st.games,"O'yinlar"],[st.wins,"G'alabalar"],[st.winRate+'%',"G'alaba ulushi"],
+        const t=[[fmtN(st.rating??1000),'Reyting'],[st.games,"O'yinlar"],[st.wins,"G'alabalar"],[st.winRate+'%',"G'alaba ulushi"],
                  [st.roundsWon,'Yutgan raundlar'],[st.bestStreak,'Eng uzun seriya'],[st.friends,"Do'stlar"]];
-        if(coins!==undefined)t[5]=[fmtN(coins),'Tangalar'];
+        if(coins!==undefined)t[6]=[fmtN(coins),'Tangalar'];
         return t.map(([v,l])=>`<div class="pf-stat"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
     }
     function renderProfile(p){
@@ -2192,13 +2194,16 @@
 
     // ── reyting ──
     async function loadLeaderboard(){
-        const period=chipValue('topChips')||'WEEK';
+        const period=chipValue('topChips')||'RATING';
         const el=document.getElementById('lbList'),me=document.getElementById('lbMe');
         let d;
         try{d=await api('/api/leaderboard?period='+period);}catch(e){el.innerHTML=`<div class="lp-empty">${esc(e.message)}</div>`;return;}
-        const val=r=>period==='COINS'?`🪙 ${fmtN(r.coins)}`:`${r.wins} g'alaba<br><small>${r.games} o'yin</small>`;
+        const val=r=>period==='COINS'?`🪙 ${fmtN(r.coins)}`
+            :period==='RATING'?`<b>${fmtN(r.rating)}</b> ball<br><small>${r.games} o'yin</small>`
+            :`${r.wins} g'alaba<br><small>${r.games} o'yin</small>`;
+        const bosh=period==='RATING'?'Hali hech kim onlayn o\'ynamadi':period==='WEEK'?'Bu hafta hali hech kim o\'ynamadi':'Hali natija yo\'q';
         el.innerHTML=d.top.length?d.top.map(r=>lbRow(r,val)).join('')
-            :`<div class="lp-empty">${period==='WEEK'?'Bu hafta hali hech kim o\'ynamadi':'Hali natija yo\'q'} — birinchi bo'ling!</div>`;
+            :`<div class="lp-empty">${bosh} — birinchi bo'ling!</div>`;
         if(d.me&&d.me.place>d.top.length)me.innerHTML=lbRow(d.me,val);
         else if(!d.me)me.innerHTML=`<div class="muted">Siz hali bu ro'yxatda yo'qsiz — o'yinni oxirigacha o'ynang!</div>`;
         else me.innerHTML='';

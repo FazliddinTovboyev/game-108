@@ -35,6 +35,11 @@ BotFather'da (bir marta): `/setinline` (inline rejim), Bot Settings → Configur
 - Haqiqiy PostgreSQL bilan sinov: `ProfilPostgresTest` (embedded-postgres) — migratsiyalar va profil/reyting/do'stlar/bezaklar SQL'i.
 - Mijoz har 25 s da PING yuboradi (proksi bo'sh WebSocket'ni uzmasin), ilova fondan qaytganda darhol qayta ulanadi.
 
+## ELO reyting
+- Har o'yinchida reyting bali (1000 dan boshlanadi). O'yin oxirida ko'p o'yinchili ELO: g'olib ballni raqibidan oladi, mag'lub beradi (nol yig'indili), kuchli raqibni yutish ko'proq ball keltiradi. Pastki chegara 100.
+- Faqat onlayn (kamida 2 odam) o'yinlarда hisoblanadi; mashq (bot) va 1 odamli o'yinlar ta'sir qilmaydi. Migratsiya V4, hisob `StatistikaYozuvchi.hisoblaElo`.
+- Profilда «Reyting» kartasi, faxriy taxtada «Reyting» tab (`/api/leaderboard?period=RATING`).
+
 Tangalar faqat virtual: sotib olinmaydi va pulga almashtirilmaydi.
 
 O'yin qoidalari (`GameService` 1–9 bo'limlar) o'zgarmagan.
