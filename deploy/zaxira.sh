@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p zaxira
 F="zaxira/game108-$(date +%F).sql.gz"
-docker exec game108-db pg_dump -U game108 -d game108 --no-owner | gzip > "$F.tmp"
+docker exec 108-db pg_dump -U game108 -d game108 --no-owner | gzip > "$F.tmp"
 mv "$F.tmp" "$F"
 find zaxira -name 'game108-*.sql.gz' -mtime +14 -delete
 echo "$(date '+%F %T') zaxira: $F ($(du -h "$F" | cut -f1))"
