@@ -104,6 +104,12 @@
             display:flex;align-items:center;justify-content:center;font-size:1.15rem;
             transition:border-color .3s,box-shadow .3s;}
         .opp.active .opp-avatar{border-color:var(--c-gold);box-shadow:0 0 0 2px rgba(232,184,75,.2);}
+        /* raqib yurganda avatari qisqa chaqnaydi — qaysi o'yinchi yurgani ko'zga tashlanadi */
+        .opp.just-played{opacity:1 !important;}
+        .opp.just-played .opp-avatar{animation:oppPlayFlash .6s ease-out;}
+        @keyframes oppPlayFlash{0%{transform:scale(1);}
+            32%{transform:scale(1.22);box-shadow:0 0 0 3px var(--c-gold),0 0 18px rgba(232,184,75,.7);}
+            100%{transform:scale(1);}}
         .opp-name{font-size:.65rem;color:var(--c-muted);max-width:70px;text-align:center;
             overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
         .opp.active .opp-name{color:var(--c-gold);}
@@ -1622,6 +1628,11 @@
             const r=oppRect(d.playerId);if(r)flyBacks(r,reason==='penalty'?(d.count||1):1);
         }
         applyState(d);
+        // raqib yurgach — avatarini qisqa chaqnatamiz (render DOM'ni qayta qurgani uchun applyState'dan keyin)
+        if(reason==='played'&&d.cardSuit&&d.playerId!==G.playerId){
+            const oe=document.querySelector(`.opp[data-id="${CSS.escape(d.playerId)}"]`);
+            if(oe){oe.classList.add('just-played');setTimeout(()=>oe.classList.remove('just-played'),650);}
+        }
         if(reason==='drawn'&&d.playerId===G.playerId&&d.canPass){
             G.canPass=true;renderPassBtn();
             toast('Karta oldingiz. Yuring yoki "Pas" bosing.');
