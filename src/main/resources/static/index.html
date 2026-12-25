@@ -115,7 +115,9 @@
 
         /* Center */
         .center{display:flex;align-items:center;justify-content:center;gap:clamp(1.5rem,6vw,3rem);
-            flex:1;min-height:0;}
+            flex:1;min-height:0;
+            /* yoritilgan stol sirti — kartalar bo'shliqda emas, stolda turadi */
+            background:radial-gradient(ellipse 52% 33% at 50% 48%,rgba(84,172,116,.27),rgba(36,96,64,.13) 50%,transparent 73%);}
         .deck-wrap{position:relative;cursor:pointer;flex-shrink:0;}
         .deck-wrap.disabled{pointer-events:none;opacity:.35;filter:grayscale(.5);}
         .deck-shadow{position:absolute;width:62px;height:94px;border-radius:var(--r-card);
