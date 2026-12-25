@@ -271,6 +271,18 @@
         .si-val{font-family:'Unbounded',sans-serif;font-size:.72rem;color:var(--c-red2);}
         .si-val.zero{color:var(--c-green);}
         .si-val.neg{color:#4fc3f7;}
+        /* o'yin yakuni — o'rinlar (podium) */
+        .place-row{display:flex;align-items:center;gap:.6rem;padding:.5rem .7rem;border-radius:10px;
+            margin-bottom:.4rem;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05);}
+        .place-row .pl-medal{font-size:1.3rem;width:1.7rem;text-align:center;flex-shrink:0;}
+        .place-row .pl-name{flex:1;text-align:left;font-size:.9rem;color:var(--c-text);
+            overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+        .place-row .pl-pts{font-family:'Unbounded',sans-serif;font-size:.72rem;color:var(--c-muted);flex-shrink:0;}
+        .place-row.win{background:linear-gradient(135deg,rgba(232,184,75,.18),rgba(232,184,75,.06));
+            border-color:rgba(232,184,75,.45);box-shadow:0 0 16px rgba(232,184,75,.14);}
+        .place-row.win .pl-name{color:var(--c-gold);font-weight:700;}
+        .place-row.win .pl-pts{color:var(--c-gold);}
+        .place-row.me:not(.win) .pl-name{color:var(--c-text);font-weight:600;}
 
         /* ══ TOAST ══ */
         .toast-wrap{position:fixed;bottom:max(5rem,env(safe-area-inset-bottom));left:50%;
@@ -1635,6 +1647,19 @@
             return `<div class="score-item"><span class="si-name">${esc(nm)}</span><span class="si-val ${cls}">${sign}${pts} ball</span></div>`;
         }).join('');
     }
+    // o'yin yakuni: haqiqiy chiqish tartibi (finishPlace) bo'yicha o'rinlar — 🥇🥈🥉
+    function placeRows(scores){
+        const ps=(G.players||[]).filter(p=>(p.place||0)>0).sort((a,b)=>a.place-b.place);
+        if(ps.length<2)return scoreRows(scores,true,false);
+        const med={1:'🥇',2:'🥈',3:'🥉'};
+        return ps.map(p=>{
+            const pts=(scores&&scores[p.id]!=null)?scores[p.id]:(p.totalScore??0);
+            const m=med[p.place]||`${p.place}.`;
+            const cls=(p.place===1?' win':'')+(p.id===G.playerId?' me':'');
+            const nm=(p.id===G.playerId?'★ ':'')+nameOf(p.id);
+            return `<div class="place-row${cls}"><span class="pl-medal">${m}</span><span class="pl-name">${esc(nm)}</span><span class="pl-pts">${pts} ball</span></div>`;
+        }).join('');
+    }
     // raund oxiri: har o'yinchi, uning qolgan kartalari va olgan bali
     function handRows(roundScores,hands){
         const ids=G.players.map(p=>p.id).filter(id=>id in roundScores);
@@ -1655,11 +1680,17 @@
         // barcha qo'llar kelgan bo'lsa — har o'yinchining kartalari ro'yxatda, alohida "mening kartalarim" shart emas
         if(hands)document.getElementById('myHandInRoundModal').innerHTML='';
         else buildMyHandModal('myHandInRoundModal',false);
-        const rs=roundScores||G.lastRoundScores;
-        let html='';
-        if(hands&&rs)html='<div class="mhm-label">Raund natijasi</div>'+handRows(rs,hands)+'<div class="mhm-label" style="margin-top:.6rem">Jami</div>';
-        else if(rs)html=scoreRows(rs,false,true)+'<div class="mhm-label" style="margin-top:.6rem">Jami</div>';
-        document.getElementById('rScores').innerHTML=html+scoreRows(totals,true,false);
+        if(gameOver){
+            // o'yin yakuni — yakuniy o'rinlar (podium), 🥇🥈🥉
+            document.getElementById('myHandInRoundModal').innerHTML='';
+            document.getElementById('rScores').innerHTML='<div class="mhm-label">Yakuniy natija</div>'+placeRows(totals);
+        }else{
+            const rs=roundScores||G.lastRoundScores;
+            let html='';
+            if(hands&&rs)html='<div class="mhm-label">Raund natijasi</div>'+handRows(rs,hands)+'<div class="mhm-label" style="margin-top:.6rem">Jami</div>';
+            else if(rs)html=scoreRows(rs,false,true)+'<div class="mhm-label" style="margin-top:.6rem">Jami</div>';
+            document.getElementById('rScores').innerHTML=html+scoreRows(totals,true,false);
+        }
         const next=document.getElementById('nextBtn'),menu=document.getElementById('menuBtn');
         if(gameOver){
             const t=G.table,canNew=t&&(t.ownerId===G.playerId||t.quick);
@@ -1733,6 +1764,7 @@
         if(G.table){G.table.phase='GAME_END';if(d.ownerId)G.table.ownerId=d.ownerId;}
         const isW=d.winnerId===G.playerId;
         sfx(isW?'fanfare':'round');if(isW)haptic('success');
+        document.querySelectorAll('.fly').forEach(f=>f.remove()); // osilib qolgan uchuvchi karta yakun oynasini yopmasin
         hideRoundTable();
         showRoundBox(isW?'🏆':'🎴',isW?'O\'yin G\'olibi — Siz!':'O\'yin Tugadi!',`G'olib: ${d.winnerName}`,null,d.finalScores,true);
     }
