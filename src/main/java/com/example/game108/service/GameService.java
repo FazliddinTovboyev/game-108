@@ -1206,6 +1206,15 @@ public class GameService {
                     .map(Player::getId).findFirst().orElse(null));
         }
 
+        // Reyting: tashlab ketgan mag'lub sanalib, elosi qolgan odamlarga o'tadi
+        // (mashq o'yini bundan mustasno — statistika yozilmaydi)
+        if (!s.isPractice()) {
+            for (GameEndListener l : gameEndListeners) {
+                try { l.playerAbandoned(s, p); }
+                catch (Exception e) { log.warn("[{}] tashlab ketish xabari: {}", s.getGameId(), e.getMessage()); }
+            }
+        }
+
         // Odam qolmadi — stolni yopamiz
         if (s.humanCount() == 0) {
             games.remove(s.getGameId());

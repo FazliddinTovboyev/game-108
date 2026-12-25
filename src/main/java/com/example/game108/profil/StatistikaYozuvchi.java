@@ -76,6 +76,52 @@ public class StatistikaYozuvchi implements GameEndListener {
     }
 
     /**
+     * O'yinchi o'yinni tashlab ketdi (3 marta yurmay chiqarildi) — mag'lub sanaladi:
+     * elosi stolda qolgan har bir odam o'yinchiga (juftlab, nol-yig'indili) o'tadi,
+     * o'yin soni + 1, g'alaba ketma-ketligi nolga. Qarshisida odam bo'lmasa — hech nima.
+     */
+    @Override
+    public void playerAbandoned(GameState state, Player kicked) {
+        Long qid = userId(kicked);
+        if (qid == null) return;   // bot yoki noto'g'ri id
+
+        List<Player> qolgan = state.getPlayers().stream()
+                .filter(p -> !p.isBot() && userId(p) != null).toList();
+        if (qolgan.isEmpty()) return;   // qarshisida odam yo'q — reyting o'zgarmaydi
+
+        try {
+            profil.ensureStatsRow(qid);
+            Integer rq = jdbc.queryForObject("SELECT rating FROM user_stats WHERE user_id = ?", Integer.class, qid);
+            int reytingQ = rq == null ? 1000 : rq;
+
+            final int K = 32;
+            int n = qolgan.size() + 1;   // qolganlar + tashlab ketgan
+            int jamiDelta = 0;
+            for (Player r : qolgan) {
+                Long rid = userId(r);
+                profil.ensureStatsRow(rid);
+                Integer rr = jdbc.queryForObject("SELECT rating FROM user_stats WHERE user_id = ?", Integer.class, rid);
+                int reytingR = rr == null ? 1000 : rr;
+                double kutilgan = 1.0 / (1.0 + Math.pow(10, (reytingR - reytingQ) / 400.0));
+                int dQ = (int) Math.round(K * (0.0 - kutilgan) / (n - 1));   // tashlab ketgan yutqazdi (manfiy)
+                jamiDelta += dQ;
+                if (dQ != 0)   // raqib shuncha oladi (nol-yig'indi)
+                    jdbc.update("UPDATE user_stats SET rating = GREATEST(100, rating + ?) WHERE user_id = ?", -dQ, rid);
+            }
+            jdbc.update("""
+                    UPDATE user_stats SET
+                        rating = GREATEST(100, rating + ?),
+                        games = games + 1,
+                        online_games = online_games + 1,
+                        win_streak = 0
+                    WHERE user_id = ?""", jamiDelta, qid);
+            log.info("Tashlab ketgan o'yinchi u{} elo {} ({} raqib)", qid, jamiDelta, qolgan.size());
+        } catch (Exception e) {
+            log.warn("Tashlab ketish elosi yozilmadi (u{}): {}", qid, e.getMessage());
+        }
+    }
+
+    /**
      * Ko'p o'yinchili ELO: har bir odam qolgan har bir odamga qarshi juftlab taqqoslanadi
      * (kam ball = yaxshi joy). Yutgan ball oladi, yutqazgan shuncha beradi (nol yig'indili).
      * @return uid → reyting o'zgarishi (musbat yoki manfiy)

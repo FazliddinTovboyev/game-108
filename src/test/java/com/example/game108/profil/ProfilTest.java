@@ -143,6 +143,43 @@ class ProfilTest {
     }
 
     @Test
+    void tashlab_ketgan_oyinchi_elo_yoqotadi_raqibga_otadi() {
+        User a = users.createGuest("TashA");
+        User b = users.createGuest("TashB");
+        assertEquals(1000, profil.stats(a.id()).rating());
+        assertEquals(1000, profil.stats(b.id()).rating());
+
+        // a tashlab ketdi (ro'yxatdan olingan), stolda b qoldi
+        GameState s = new GameState();
+        s.setGameId("A" + System.nanoTime() % 100000);
+        s.getPlayers().add(new Player(b.playerId(), b.displayName()));
+        Player aKetdi = new Player(a.playerId(), a.displayName());
+
+        yozuvchi.playerAbandoned(s, aKetdi);
+
+        int ra = profil.stats(a.id()).rating();
+        int rb = profil.stats(b.id()).rating();
+        assertEquals(984, ra, "tashlab ketgan elo yo'qotadi");
+        assertEquals(1016, rb, "qolgan o'yinchiga o'tadi");
+        assertEquals(1000 - ra, rb - 1000, "nol yig'indili");
+        // tashlab ketganga o'yin + mag'lubiyat yozildi
+        Statistika sa = profil.stats(a.id());
+        assertEquals(1, sa.games());
+        assertEquals(1, sa.onlineGames());
+        assertEquals(0, sa.wins());
+    }
+
+    @Test
+    void tashlab_ketishda_raqib_odam_bolmasa_elo_ozgarmaydi() {
+        User a = users.createGuest("TashYolgiz");
+        GameState s = new GameState();
+        s.setGameId("A" + System.nanoTime() % 100000);
+        s.getPlayers().add(Player.bot("bot-1", "Bot"));   // faqat bot qoldi
+        yozuvchi.playerAbandoned(s, new Player(a.playerId(), a.displayName()));
+        assertEquals(1000, profil.stats(a.id()).rating(), "botga qarshi tashlab ketish reytingga ta'sir qilmaydi");
+    }
+
+    @Test
     void kunlik_sovga_seriya_bilan() {
         User u = users.createGuest("Sovgachi");
         Instant d1 = LocalDate.of(2026, 12, 1).atTime(10, 0).atZone(ProfilService.ZONA).toInstant();
