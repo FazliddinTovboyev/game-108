@@ -393,8 +393,9 @@
         .ml-item{display:flex;align-items:center;gap:.3rem;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.06);
             border-radius:14px;padding:.15rem .55rem .15rem .2rem;font-size:.7rem;white-space:nowrap;
             animation:toastIn .25s ease;max-width:46vw;overflow:hidden;}
-        .ml-item:nth-child(2){opacity:.7;}
-        .ml-item:nth-child(3){opacity:.45;}
+        .ml-item:first-child{border-color:rgba(212,175,55,.45);background:rgba(40,32,20,.55);box-shadow:0 0 10px rgba(212,175,55,.18);font-weight:600;}
+        .ml-item:nth-child(2){opacity:.6;}
+        .ml-item:nth-child(3){opacity:.38;}
         .ml-item:nth-child(n+4){display:none;}
         .ml-av{width:18px;height:18px;border-radius:50%;background:#2a2230;display:flex;align-items:center;
             justify-content:center;font-size:.6rem;overflow:hidden;flex-shrink:0;}
@@ -422,8 +423,14 @@
 
         /* ══ RAUND OXIRI — STOLNING O'ZIDA ══ */
         .center{position:relative;}
-        .g-table.re .deck-wrap,.g-table.re .top-wrap{opacity:.25;filter:grayscale(.6);pointer-events:none;transition:opacity .4s;}
-        .re-panel{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;
+        /* markaziy kartalar (deka + oxirgi karta) kattaroq — stol markazi to'lroq, karta aniqroq */
+        .center>.deck-wrap{transform:scale(1.2);}
+        .center>.top-wrap{transform:scale(1.2);}
+        /* raund oxirida deka xiralashadi, lekin oxirgi karta (pile) yorqin qoladi */
+        .g-table.re .deck-wrap{opacity:.18;filter:grayscale(.6);pointer-events:none;transition:opacity .4s;}
+        .g-table.re .top-wrap{opacity:1;transition:opacity .4s,transform .4s;transform:scale(1.26);}
+        /* panel oxirgi kartani yopmasin — pile ostiga, pastki bo'sh joyga tushadi */
+        .re-panel{display:none;position:absolute;left:50%;top:auto;bottom:1%;transform:translate(-50%,0);z-index:5;
             flex-direction:column;align-items:center;gap:.35rem;min-width:210px;max-width:88vw;
             background:rgba(14,12,18,.88);border:1px solid var(--c-border);border-radius:16px;
             padding:.8rem 1rem .7rem;box-shadow:0 10px 40px rgba(0,0,0,.5);backdrop-filter:blur(4px);
@@ -512,8 +519,10 @@
         .deck-pattern{width:76%;height:82%;}
         .pile{position:relative;width:var(--cw);height:calc(var(--cw)*1.45);}
         .pile-card{position:absolute;left:0;top:0;transition:filter .3s;}
-        .pile-card:not(:last-child){filter:brightness(.93);}
+        .pile-card:not(:last-child){filter:brightness(.82);}
         .pile-card .pc{box-shadow:0 4px 14px rgba(0,0,0,.45);}
+        /* eng oxirgi o'ynalgan karta ajralib tursin (qaysi karta tushganini ko'rish oson) */
+        .pile-card:last-child .pc{box-shadow:0 4px 16px rgba(0,0,0,.5),0 0 0 2px rgba(212,175,55,.55);}
         .pile-card.drop{animation:pileDrop .3s ease-out;}
         @keyframes pileDrop{from{scale:1.18;opacity:0;}to{scale:1;opacity:1;}}
         .fly{position:fixed;left:0;top:0;z-index:300;pointer-events:none;will-change:transform;}
