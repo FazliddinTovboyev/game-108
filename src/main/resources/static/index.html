@@ -1160,6 +1160,9 @@
     const RANK_LBL={SIX:'6',SEVEN:'7',EIGHT:'8',NINE:'9',TEN:'10',JACK:'J',QUEEN:'Q',KING:'K',ACE:'A'};
     // raund oxirida qo'lda qolgan karta balli (9 — 0 ball)
     const RANK_PTS={SIX:6,SEVEN:7,EIGHT:8,NINE:0,TEN:10,JACK:2,QUEEN:3,KING:4,ACE:11};
+    /* qo'lni tartiblash tartibi: mast (rang almashib) → raqam — o'yinni o'qish oson */
+    const SUIT_ORDER={SPADES:0,HEARTS:1,CLUBS:2,DIAMONDS:3};
+    const RANK_ORDER={SIX:0,SEVEN:1,EIGHT:2,NINE:3,TEN:4,JACK:5,QUEEN:6,KING:7,ACE:8};
     // karta ta'siri: [matn, css sinfi, izoh]
     function cardFx(suit,rank){
         if(rank==='SIX')  return ['+1','pen','Keyingi o\'yinchi 1 ta karta oladi (6 bilan javob berish mumkin)'];
@@ -1933,7 +1936,9 @@
         const hr=el.getBoundingClientRect(),dk=deckRect();
         const startX=hr.left+(hr.width-(cw+step*(n-1)))/2;
         let k=0;
-        el.innerHTML=G.myHand.map((c,i)=>{
+        // ko'rinishni tartiblaymiz (G.myHand o'zgarmaydi; o'ynash mast+raqam bo'yicha)
+        const cards=[...G.myHand].sort((a,b)=>(SUIT_ORDER[a.suit]-SUIT_ORDER[b.suit])||(RANK_ORDER[a.rank]-RANK_ORDER[b.rank]));
+        el.innerHTML=cards.map((c,i)=>{
             if(!SUIT_SYM[c.suit]||!RANK_LBL[c.rank])return '';
             const key=c.suit+c.rank;keys.add(key);
             const isNew=!prev.has(key);
