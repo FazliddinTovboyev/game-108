@@ -37,6 +37,8 @@ public class GameService {
     static final long DISCONNECTED_GRACE_MS = 5_000;
     /** O'yinchilarsiz qolgan stol shuncha vaqtdan keyin o'chiriladi (ms) */
     static final long EMPTY_TABLE_TTL_MS = 2 * 60_000;
+    /** Ketma-ket shuncha marta yurmagan (vaqti tugagan) o'yinchi o'yindan chiqariladi */
+    static final int MAX_MISSED_TURNS = 3;
 
     private final Map<String, GameState> games = new ConcurrentHashMap<>();
     /** playerId → u o'tirgan stol */
@@ -1139,8 +1141,14 @@ public class GameService {
             return;
         }
         // Odam: vaqti tugadi — o'rniga O'YNAMAYMIZ, navbatni o'tkazib yuboramiz
-        if (cur.isConnected() && cur.getMissedTurns() < 2) cur.setMissedTurns(cur.getMissedTurns() + 1);
-        log.debug("[{}] {} vaqti tugadi — navbat o'tkazildi", gameId, cur.getUsername());
+        cur.setMissedTurns(cur.getMissedTurns() + 1);
+        log.debug("[{}] {} vaqti tugadi ({}-marta)", gameId, cur.getUsername(), cur.getMissedTurns());
+
+        // 3 marta ketma-ket yurmadi — o'yindan chiqariladi, o'yin davom etadi
+        if (cur.getMissedTurns() >= MAX_MISSED_TURNS) {
+            chiqarPassiv(s, cur);
+            return;
+        }
         sendToPlayer(cur.getId(), GameMessage.of("AUTO_MOVE", gameId, Map.of(
                 "message", "Vaqtingiz tugadi — navbat o'tkazildi")));
         skipTurn(s, cur);
@@ -1162,6 +1170,62 @@ public class GameService {
         s.setSkipRun(s.getSkipRun() + 1);
         s.nextTurn();
         broadcastGameState(s, "TURN_PASSED", Map.of("playerId", p.getId(), "skipped", true));
+    }
+
+    /**
+     * O'yinchi {@link #MAX_MISSED_TURNS} marta ketma-ket yurmadi — o'yindan chiqariladi.
+     * Qo'lidagi kartalar dekaga qaytib, yangi kartalar bilan aralashadi; o'yin qolganlar
+     * bilan davom etadi. 2 tadan kam o'yinchi qolsa yoki odam qolmasa — o'yin yakunlanadi.
+     * Faqat navbatdagi (joriy) o'yinchi uchun chaqiriladi.
+     */
+    private void chiqarPassiv(GameState s, Player p) {
+        List<Player> players = s.getPlayers();
+        int idx = players.indexOf(p);
+        if (idx < 0) return;
+
+        // Kartalarini dekaga qaytaramiz (aralashtirib — yangi kartalar qatoriga)
+        if (!p.getHand().isEmpty()) {
+            s.getDeck().refillFrom(new ArrayList<>(p.getHand()));
+            p.getHand().clear();
+        }
+        // Unda jarima qolgan bo'lsa — bekor qilinadi (o'yinchi o'zi chiqib ketdi)
+        if (s.isPenaltyActive()) s.clearPenalty();
+        s.clearQueenState();
+
+        players.remove(idx);
+        tableOf.remove(p.getId(), s.getGameId());
+        log.info("[{}] {} {} marta yurmadi — o'yindan chiqarildi", s.getGameId(), p.getUsername(), MAX_MISSED_TURNS);
+
+        // Chiqarilgan o'yinchiga xabar (menyuga qaytadi)
+        sendToPlayer(p.getId(), GameMessage.of("KICKED", s.getGameId(), Map.of(
+                "reason", MAX_MISSED_TURNS + " marta yurmadingiz — o'yindan chiqarildingiz")));
+
+        // Egasi chiqsa — yangi ega
+        if (p.getId().equals(s.getOwnerId())) {
+            s.setOwnerId(players.stream().filter(x -> !x.isBot() && x.isConnected())
+                    .map(Player::getId).findFirst().orElse(null));
+        }
+
+        // Odam qolmadi — stolni yopamiz
+        if (s.humanCount() == 0) {
+            games.remove(s.getGameId());
+            emptySince.remove(s.getGameId());
+            players.forEach(x -> tableOf.remove(x.getId(), s.getGameId()));
+            log.info("[{}] odam qolmadi — stol yopildi", s.getGameId());
+            return;
+        }
+
+        // Navbat: chiqarilgan o'yinchidan keyingisiga o'tadi (ro'yxat siljidi)
+        if (s.getCurrentPlayerIndex() >= players.size()) s.setCurrentPlayerIndex(0);
+        s.setCurrentPlayerDrew(false);
+        s.setSkipRun(0);
+
+        // Bitta o'yinchi qoldi — u g'olib, o'yin tugaydi
+        if (players.size() < 2) { endGame(s); return; }
+
+        broadcastGameState(s, "PLAYER_KICKED", Map.of(
+                "playerId", p.getId(),
+                "username", p.getUsername()));
     }
 
     /** Bot (yoki odam o'rniga) bitta qoidaga mos qadam */

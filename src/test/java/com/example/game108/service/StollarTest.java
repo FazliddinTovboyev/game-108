@@ -127,6 +127,53 @@ class StollarTest {
     }
 
     @Test
+    void uch_marta_yurmagan_oyinchi_chiqariladi_oyin_davom_etadi_kartalar_dekaga_qaytadi() {
+        String id = service.createTable(user(1, "Ali"), 3, "FAST", false, null).getGameId();
+        service.joinTable(user(2, "Vali"), id, null, null);
+        service.joinTable(user(3, "Soli"), id, null, null);
+        service.startGame(id, "u1");
+        GameState s = service.getGame(id);
+
+        int kartalarBoshida = jamiKartalar(s);
+        Player birinchi = s.getCurrentPlayer();
+
+        // hech kim yurmaydi — taymerlarni ishga tushiraveramiz; 3 marta yurmagan chiqadi
+        int guard = 0;
+        while (s.getPlayers().size() == 3 && s.getPhase() == GameState.Phase.PLAYING && guard++ < 200)
+            sch.runPending();
+
+        assertEquals(2, s.getPlayers().size(), "bitta o'yinchi chiqarilishi kerak edi");
+        assertNull(s.findPlayer(birinchi.getId()), "birinchi o'yinchi stolda bo'lmasligi kerak");
+        assertEquals(GameState.Phase.PLAYING, s.getPhase(), "qolgan 2 o'yinchi bilan o'yin davom etishi kerak");
+        assertEquals(GameService.MAX_MISSED_TURNS, birinchi.getMissedTurns());
+        assertTrue(birinchi.getHand().isEmpty(), "chiqarilgan o'yinchi qo'li bo'sh bo'lishi kerak");
+        assertEquals(kartalarBoshida, jamiKartalar(s), "kartalar yo'qolmasligi — dekaga qaytishi kerak");
+    }
+
+    @Test
+    void ikki_kishilik_stolda_biri_chiqarilsa_oyin_yakunlanadi() {
+        String id = service.createTable(user(1, "Ali"), 2, "FAST", false, null).getGameId();
+        service.joinTable(user(2, "Vali"), id, null, null);
+        service.startGame(id, "u1");
+        GameState s = service.getGame(id);
+        Player birinchi = s.getCurrentPlayer();
+
+        int guard = 0;
+        while (s.getPhase() == GameState.Phase.PLAYING && guard++ < 200)
+            sch.runPending();
+
+        assertEquals(GameState.Phase.GAME_END, s.getPhase());
+        assertEquals(1, s.getPlayers().size());
+        assertNull(s.findPlayer(birinchi.getId()));
+    }
+
+    /** Dekadagi + stoldagi + barcha qo'llardagi kartalar soni (yo'qolmaganini tekshirish uchun) */
+    private static int jamiKartalar(GameState s) {
+        int h = s.getPlayers().stream().mapToInt(Player::handSize).sum();
+        return s.getDeck().size() + s.getDiscardPile().size() + h;
+    }
+
+    @Test
     void oyin_tugagach_yangi_oyin_ballarni_nolga_qaytaradi() {
         String id = service.createTable(user(1, "Ali"), 2, null, false, null).getGameId();
         service.addBot(id, "u1");

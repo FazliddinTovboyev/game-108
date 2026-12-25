@@ -101,6 +101,7 @@
         "Hali hech kim onlayn o'ynamadi — birinchi bo'ling!": ['Онлайн ещё никто не играл — будьте первым!', 'Nobody has played online yet — be the first!'],
         "ball": ['очк.', 'pts'],
         "Vaqtingiz tugadi — navbat o'tkazildi": ['Время вышло — ход пропущен', 'Time is up — turn skipped'],
+        "3 marta yurmadingiz — o'yindan chiqarildingiz": ['Вы 3 раза не сделали ход — удалены из игры', 'You missed 3 turns — removed from the game'],
         "Siz hali bu ro'yxatda yo'qsiz — o'yinni oxirigacha o'ynang!": ['Вас пока нет в списке — доиграйте партию до конца!', "You're not on the list yet — finish a game!"],
         "(siz)": ['(вы)', '(you)'],
         "{n} g'alaba": [v => `${v.n} ${pl(v.n, 'победа', 'победы', 'побед')}`, v => `${v.n} ${en1(v.n, 'win', 'wins')}`],

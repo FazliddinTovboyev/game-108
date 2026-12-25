@@ -1342,6 +1342,14 @@
             case 'HINT':           showHint(d);break;
             case 'FRIEND_ADDED':   toast(`👥 ${d.name} sizni do'stlar ro'yxatiga qo'shdi`,'info');break;
             case 'REPLACED':       G.replaced=true;toast(d.message,'penalty');wsStatus('err','Boshqa oynada');break;
+            case 'KICKED':
+                G.gameId='';G.table=null;G.phase=null;
+                toast('⛔ '+(d.reason||'O\'yindan chiqarildingiz'),'penalty');
+                haptic('error');showMenu();break;
+            case 'PLAYER_KICKED':
+                applyState(d);
+                toast(`⛔ ${d.username||'O\'yinchi'} 3 marta yurmadi — chiqarildi`,'penalty');
+                break;
             case 'ERROR':          onError(d.message||'Xato');break;
         }
     }
