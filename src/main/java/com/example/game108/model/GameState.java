@@ -42,6 +42,8 @@ public class GameState {
 
     // ── g'olib ──
     private String     winnerId      = null;
+    /** 108 ga yetib chiqarilgan o'yinchilar id'si — chiqish tartibida (birinchi chiqqan — oldinda) */
+    private List<String> eliminationOrder = new ArrayList<>();
     /** oxirgi raundda har o'yinchi olgan ball (qayta ulanganda ko'rsatish uchun) */
     private java.util.Map<String, Integer> lastRoundScores = new java.util.LinkedHashMap<>();
 
@@ -92,8 +94,23 @@ public class GameState {
 
     public Player getCurrentPlayer() { return players.get(currentPlayerIndex); }
 
+    /** Chiqmagan (tomoshabin bo'lmagan) o'yinchilar soni */
+    public long activeCount() {
+        return players.stream().filter(p -> !p.isEliminated()).count();
+    }
+
+    /** {@code from} dan keyingi birinchi faol (chiqmagan) o'yinchi indeksi */
+    public int nextActiveIndex(int from) {
+        int i = from;
+        for (int k = 0; k < players.size(); k++) {
+            i = (i + 1) % players.size();
+            if (!players.get(i).isEliminated()) return i;
+        }
+        return from;   // boshqa faol yo'q
+    }
+
     public void nextTurn() {
-        currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+        currentPlayerIndex = nextActiveIndex(currentPlayerIndex);
         currentPlayerDrew  = false;
     }
 

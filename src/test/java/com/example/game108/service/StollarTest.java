@@ -167,6 +167,18 @@ class StollarTest {
         assertNull(s.findPlayer(birinchi.getId()));
     }
 
+    @Test
+    void navbat_chiqqan_oyinchini_otkazib_yuboradi() {
+        GameState s = new GameState();
+        Player a = new Player("u1", "A"), b = new Player("u2", "B"), c = new Player("u3", "C");
+        s.getPlayers().addAll(java.util.List.of(a, b, c));
+        s.setCurrentPlayerIndex(0);
+        b.setEliminated(true);
+        s.nextTurn();                       // 0(A) → 2(C), chunki 1(B) chiqqan
+        assertSame(c, s.getCurrentPlayer());
+        assertEquals(2, s.activeCount());
+    }
+
     /** Dekadagi + stoldagi + barcha qo'llardagi kartalar soni (yo'qolmaganini tekshirish uchun) */
     private static int jamiKartalar(GameState s) {
         int h = s.getPlayers().stream().mapToInt(Player::handSize).sum();

@@ -33,8 +33,10 @@ public class StatistikaYozuvchi implements GameEndListener {
 
     @Override
     public void gameEnded(GameState state) {
+        // Yakuniy o'rin belgilangan bo'lsa (eliminatsiya o'yini) — shu bo'yicha, aks holda ball bo'yicha
         List<Player> sorted = state.getPlayers().stream()
-                .sorted(Comparator.comparingInt(Player::getTotalScore)).toList();
+                .sorted(Comparator.comparingInt((Player p) ->
+                        p.getFinishPlace() > 0 ? p.getFinishPlace() : p.getTotalScore())).toList();
         long humans = sorted.stream().filter(p -> !p.isBot()).count();
         // ELO reyting o'zgarishi — faqat 2+ odam o'rtasida (bot va 1 odamli o'yin ta'sir qilmaydi)
         Map<Long, Integer> eloDelta = humans >= 2 ? hisoblaElo(sorted) : Map.of();
@@ -127,6 +129,7 @@ public class StatistikaYozuvchi implements GameEndListener {
      * @return uid → reyting o'zgarishi (musbat yoki manfiy)
      */
     private Map<Long, Integer> hisoblaElo(List<Player> sorted) {
+        // ball = taqqoslash qiymati: yakuniy o'rin (kichik = yaxshi) yoki ball (kam = yaxshi)
         record Odam(long uid, int ball, int reyting) {}
         List<Odam> h = new ArrayList<>();
         for (Player p : sorted) {
@@ -134,7 +137,8 @@ public class StatistikaYozuvchi implements GameEndListener {
             if (uid == null) continue;
             profil.ensureStatsRow(uid);
             Integer r = jdbc.queryForObject("SELECT rating FROM user_stats WHERE user_id = ?", Integer.class, uid);
-            h.add(new Odam(uid, p.getTotalScore(), r == null ? 1000 : r));
+            int taqqos = p.getFinishPlace() > 0 ? p.getFinishPlace() : p.getTotalScore();
+            h.add(new Odam(uid, taqqos, r == null ? 1000 : r));
         }
         if (h.size() < 2) return Map.of();
         final int K = 32, n = h.size();

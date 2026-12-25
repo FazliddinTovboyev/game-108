@@ -114,14 +114,17 @@ public class GameService {
 
         List<Player> players = state.getPlayers();
         int dealerIdx = state.getDealerIndex() % players.size();
+        if (players.get(dealerIdx).isEliminated())   // chiqqan o'yinchi tarqatuvchi bo'lolmaydi
+            dealerIdx = state.nextActiveIndex(dealerIdx);
         state.setDealerIndex(dealerIdx);
 
         players.forEach(p -> { p.getHand().clear(); p.setReady(false); });
 
-        // Oddiy o'yinchilarga 4 ta karta
+        // Faqat faol (chiqmagan) o'yinchilarga karta; oddiylarga 4 ta
         for (int i = 0; i < players.size(); i++) {
-            if (i != dealerIdx)
-                players.get(i).addCards(state.getDeck().draw(4));
+            Player p = players.get(i);
+            if (p.isEliminated()) continue;          // tomoshabin — karta olmaydi
+            if (i != dealerIdx) p.addCards(state.getDeck().draw(4));
         }
         // Tarqatuvchiga 3 ta karta
         players.get(dealerIdx).addCards(state.getDeck().draw(3));
@@ -130,8 +133,8 @@ public class GameService {
         Card fieldCard = state.getDeck().draw();
         state.placeCard(fieldCard);
 
-        // Birinchi yuruvchi → dealerdan keyingisi
-        int firstPlayerIdx = (dealerIdx + 1) % players.size();
+        // Birinchi yuruvchi → tarqatuvchidan keyingi faol o'yinchi
+        int firstPlayerIdx = state.nextActiveIndex(dealerIdx);
         state.setTurnTo(firstPlayerIdx);
 
         // ── Maydon kartasi effekti ──
@@ -149,8 +152,7 @@ public class GameService {
     }
 
     private void applyFieldCardEffect(GameState state, Card card) {
-        List<Player> players = state.getPlayers();
-        int playerCount = players.size();
+        int playerCount = (int) state.activeCount();
         if (card.isEight()) {
             log.debug("Maydon 8: birinchi o'yinchida navbat qoldi");
             return;
@@ -482,9 +484,31 @@ public class GameService {
         log.info("[{}] Raund {} tugadi. G'olib: {} ({})", state.getGameId(),
                 state.getRoundNumber(), winner.getUsername(), winnerScore);
 
-        // ── O'YIN YAKUNI ──────────────────────────────────────────
-        boolean gameOver = state.getPlayers().stream()
-                .anyMatch(p -> p.getTotalScore() >= 108);
+        // ── 108 GA YETGANLAR CHIQADI (tomoshabin bo'ladi) ─────────
+        // Bali 108+ bo'lgan faol o'yinchilar o'yindan chiqadi; qolganlar davom etadi.
+        List<Player> aktiv = state.getPlayers().stream().filter(p -> !p.isEliminated()).toList();
+        List<Player> yetgan = new ArrayList<>(aktiv.stream()
+                .filter(p -> p.getTotalScore() >= 108)
+                .sorted(Comparator.comparingInt(Player::getTotalScore).reversed()) // yuqori ball — oldin chiqadi
+                .toList());
+        List<String> yangiChiqqan = new ArrayList<>();
+        if (!yetgan.isEmpty()) {
+            // Hamma faol o'yinchi 108 dan oshsa — eng kam ballik omon qoladi (g'olib)
+            if (aktiv.size() - yetgan.size() < 1) {
+                Player omon = aktiv.stream().min(Comparator.comparingInt(Player::getTotalScore)).orElseThrow();
+                yetgan.remove(omon);
+            }
+            for (Player p : yetgan) {
+                p.setEliminated(true);
+                state.getEliminationOrder().add(p.getId());
+                yangiChiqqan.add(p.getId());
+                log.info("[{}] {} 108 ga yetdi ({}) — o'yindan chiqdi", state.getGameId(),
+                        p.getUsername(), p.getTotalScore());
+            }
+        }
+
+        // ── O'YIN YAKUNI: bitta faol o'yinchi qolsa tugaydi ───────
+        boolean gameOver = state.activeCount() <= 1;
         if (!gameOver) {
             state.setNextRoundAt(System.currentTimeMillis() + nextRoundMs);
             int round = state.getRoundNumber();
@@ -511,6 +535,7 @@ public class GameService {
             payload.put("nextRoundAt", state.getNextRoundAt());
             payload.put("serverTime",  System.currentTimeMillis());
             payload.put("gameOver",    gameOver);
+            payload.put("eliminated",  yangiChiqqan);   // shu raundda 108 ga yetib chiqqanlar
             sendToPlayer(p.getId(), GameMessage.of("ROUND_END", state.getGameId(), payload));
         }
 
@@ -521,9 +546,14 @@ public class GameService {
 
     private void endGame(GameState state) {
         state.setPhase(GameState.Phase.GAME_END);
+        // G'olib — oxirgi qolgan faol o'yinchi (chiqmagani); bo'lmasa eng kam ballik
         Player gameWinner = state.getPlayers().stream()
-                .min(Comparator.comparingInt(Player::getTotalScore)).orElseThrow();
+                .filter(p -> !p.isEliminated())
+                .min(Comparator.comparingInt(Player::getTotalScore))
+                .orElseGet(() -> state.getPlayers().stream()
+                        .min(Comparator.comparingInt(Player::getTotalScore)).orElseThrow());
         state.setWinnerId(gameWinner.getId());
+        assignFinishPlaces(state, gameWinner);
 
         if (!state.isResultSaved() && !state.isPractice()) {   // mashq o'yini hisobga kirmaydi
             state.setResultSaved(true);
@@ -547,6 +577,24 @@ public class GameService {
         }
     }
 
+    /**
+     * Yakuniy o'rinlar: g'olib — 1, keyin chiqish tartibiga teskari
+     * (eng oxirida chiqqan — 2-o'rin, birinchi chiqqan — eng past o'rin).
+     */
+    private void assignFinishPlaces(GameState state, Player winner) {
+        List<String> order = new ArrayList<>();
+        order.add(winner.getId());                       // 1-o'rin
+        List<String> elim = state.getEliminationOrder();
+        for (int i = elim.size() - 1; i >= 0; i--)       // oxirgi chiqqan yuqoriroq
+            if (!order.contains(elim.get(i))) order.add(elim.get(i));
+        for (Player p : state.getPlayers())              // ro'yxatda qolgan boshqalar (ehtiyot uchun)
+            if (!order.contains(p.getId())) order.add(p.getId());
+        for (int i = 0; i < order.size(); i++) {
+            Player p = state.findPlayer(order.get(i));
+            if (p != null) p.setFinishPlace(i + 1);
+        }
+    }
+
     /** O'yinchi "Tayyor" bosdi; hamma (ulangan odamlar) tayyor bo'lsa raund darhol boshlanadi */
     public synchronized void readyNext(String gameId, String playerId) {
         GameState state = getGame(gameId);
@@ -555,7 +603,7 @@ public class GameService {
         if (p == null) return;
         p.setReady(true);
         boolean allReady = state.getPlayers().stream()
-                .filter(x -> !x.isBot() && x.isConnected())
+                .filter(x -> !x.isBot() && x.isConnected() && !x.isEliminated())
                 .allMatch(Player::isReady);
         if (allReady) nextRound(state);
         else broadcast(state, GameMessage.of("READY_UPDATE", gameId, Map.of(
@@ -649,6 +697,8 @@ public class GameService {
             pm.put("connected",  p.isBot() || p.isConnected());
             pm.put("auto",       !p.isBot() && p.isAutoPlayed());
             pm.put("ready",      p.isReady());
+            pm.put("eliminated", p.isEliminated());
+            pm.put("place",      p.getFinishPlace());
             // Dama holatida barcha o'yinchilarning qo'li ko'rinadi
             if (state.isQueenActive() && state.getPhase() == GameState.Phase.PLAYING) {
                 pm.put("hand", buildHandData(p));
@@ -842,8 +892,10 @@ public class GameService {
         s.getPlayers().removeIf(p -> !p.isBot() && !p.getId().equals(requesterId) && !p.isConnected());
         s.getPlayers().forEach(p -> {
             p.setTotalScore(0); p.getHand().clear(); p.setReady(false); p.setMissedTurns(0);
+            p.setEliminated(false); p.setFinishPlace(0);
             p.resetGameStats();
         });
+        s.getEliminationOrder().clear();
         s.setPhase(GameState.Phase.WAITING);
         s.setRoundNumber(0);
         s.setDealerIndex(0);
@@ -1224,13 +1276,15 @@ public class GameService {
             return;
         }
 
-        // Navbat: chiqarilgan o'yinchidan keyingisiga o'tadi (ro'yxat siljidi)
+        // Navbat: chiqarilgan o'yinchidan keyingi faol o'yinchiga o'tadi (ro'yxat siljidi)
         if (s.getCurrentPlayerIndex() >= players.size()) s.setCurrentPlayerIndex(0);
+        if (!players.isEmpty() && players.get(s.getCurrentPlayerIndex()).isEliminated())
+            s.setCurrentPlayerIndex(s.nextActiveIndex(s.getCurrentPlayerIndex()));
         s.setCurrentPlayerDrew(false);
         s.setSkipRun(0);
 
-        // Bitta o'yinchi qoldi — u g'olib, o'yin tugaydi
-        if (players.size() < 2) { endGame(s); return; }
+        // Bitta faol o'yinchi qoldi — o'yin tugaydi
+        if (s.activeCount() < 2) { endGame(s); return; }
 
         broadcastGameState(s, "PLAYER_KICKED", Map.of(
                 "playerId", p.getId(),

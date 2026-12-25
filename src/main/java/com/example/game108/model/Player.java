@@ -18,6 +18,10 @@ public class Player {
     private boolean ready     = false;
     /** Ketma-ket vaqti tugagan navbatlar (ko'p bo'lsa bot o'ynaydi, o'zi yursa 0) */
     private int     missedTurns = 0;
+    /** 108 ga yetib o'yindan chiqdi — endi tomoshabin (karta olmaydi, navbat kelmaydi) */
+    private boolean eliminated = false;
+    /** Yakuniy o'rin (1 = g'olib); 0 = hali belgilanmagan */
+    private int     finishPlace = 0;
 
     // ── shu o'yindagi statistika (o'yin tugaganda profilga qo'shiladi) ──
     private int roundsWon = 0;

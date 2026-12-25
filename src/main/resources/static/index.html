@@ -459,6 +459,8 @@
         .open-card span{font-size:.62rem;}
         @keyframes flipIn{from{transform:rotateY(90deg);opacity:.3;}to{transform:rotateY(0);opacity:1;}}
         .opp-empty{font-size:.6rem;color:var(--c-green);margin-top:.3rem;}
+        .opp.elim{filter:grayscale(1);opacity:.5;}
+        .opp-empty.elim{color:var(--c-muted,#8a94a6);font-weight:700;}
         /* o'zimning natijam */
         .hand-pts .rpos{color:var(--c-red2);}
         .hand-pts .rgood{color:var(--c-green);}
@@ -1666,6 +1668,12 @@
         G.nextRoundAt=d.nextRoundAt||0;
         G.lastHands=d.hands||null;G.lastRoundScores=d.roundScores||null;
         G.roundWinnerId=d.winnerId||null;G.lastTotals=d.totalScores||{};
+        if(Array.isArray(d.eliminated)&&d.eliminated.length){
+            d.eliminated.forEach(id=>{
+                if(id===G.playerId){toast('👀 Siz 108 ga yetdingiz — tomoshabin bo\'ldingiz','penalty');haptic('warning');}
+                else toast(`⬇ ${nameOf(id)} 108 ga yetdi — o'yindan chiqdi`,'info');
+            });
+        }
         if(d.gameOver)return; // GAME_END keladi
         sfx(d.winnerId===G.playerId?'win':'round');if(d.winnerId===G.playerId)haptic('success');
         showRoundTable();
@@ -1901,6 +1909,7 @@
     function renderHand(){
         const el=document.getElementById('myHand');
         const isMyTurn=G.currentPlayerId===G.playerId&&G.phase==='PLAYING';
+        if(meElim()){el.innerHTML='<span style="color:var(--c-muted);font-size:.82rem">👀 Siz chiqdingiz — o\'yin oxirigacha tomosha qilyapsiz</span>';G.handKeys=new Set();return;}
         if(!G.myHand.length){el.innerHTML='<span style="color:var(--c-muted);font-size:.82rem">Qo\'lingiz bo\'sh</span>';G.handKeys=new Set();return;}
         const prev=G.handKeys||new Set(),keys=new Set();
         const n=G.myHand.length;
@@ -1990,7 +1999,8 @@
         const opps=me<0?G.players.slice():G.players.slice(me+1).concat(G.players.slice(0,me));
         el.innerHTML=opps.map(p=>{
             const reveal=G.phase==='ROUND_END'&&G.lastHands&&G.lastHands[p.id];
-            const active=!reveal&&G.currentPlayerId===p.id;
+            const elim=!!p.eliminated;
+            const active=!reveal&&!elim&&G.currentPlayerId===p.id;
             const score=p.totalScore??G.scores[p.id]??0;
             const st=p.isBot?'':(!p.connected?' 📴':(p.auto?' 🤖':''));
             let handHtml,extra='';
@@ -2000,12 +2010,15 @@
                 handHtml=h.length?`<div class="opp-hand open">${openCardsHtml(h)}</div>`:'<div class="opp-empty">✓ qolmadi</div>';
                 if(rp!==undefined)extra+=`<span class="opp-pts ${rp>0?'':'good'}">${rp>0?'+':''}${rp}</span>`;
                 if(G.roundWinnerId===p.id)extra+='<span class="opp-crown">👑</span>';
+            }else if(elim){
+                // 108 ga yetib chiqqan — tomoshabin
+                handHtml=`<div class="opp-empty elim">👀 ${p.place?p.place+'-o\'rin':'chiqdi'}</div>`;
             }else{
                 const hs=p.handSize??0,nb=Math.min(hs,3);
                 const backs=Array(nb).fill(0).map((_,j)=>`<div class="bk" style="transform:rotate(${(j-(nb-1)/2)*16}deg)"></div>`).join('');
                 handHtml=`<div class="opp-fan">${backs}<span class="opp-cnt ${hs?'':'zero'}">${hs}</span></div>`;
             }
-            return `<div class="opp ${active?'active':''} ${p.connected?'':'off'}" data-id="${esc(p.id)}">
+            return `<div class="opp ${active?'active':''} ${elim?'elim':''} ${p.connected?'':'off'}" data-id="${esc(p.id)}">
       <div class="opp-av-wrap"><div class="opp-avatar">${avatarHtml(p)}</div><span class="tring"></span>${extra}</div>
       <div class="opp-name">${esc(p.username)}${st}</div>
       ${handHtml}
@@ -2023,9 +2036,11 @@
         if(G.queenActive&&G.chosenSuit){tag.textContent=SUIT_SYM[G.chosenSuit]||'';tag.classList.add('show');}
         else tag.classList.remove('show');
     }
+    function meElim(){const m=G.players.find(p=>p.id===G.playerId);return !!(m&&m.eliminated);}
     function renderTurnPill(){
         const pill=document.getElementById('turnPill');
         const isMe=G.currentPlayerId===G.playerId;
+        if(meElim()&&G.phase==='PLAYING'){pill.textContent='👀 Tomoshabin — kuzatyapsiz';pill.className='turn-pill';return;}
         if(G.phase==='ROUND_END'){pill.textContent='Raund tugadi';pill.className='turn-pill';return;}
         if(isMe){
             pill.textContent=G.penaltyActive?`⚡ +${G.penaltyCount} karta oling yoki javob bering!`:'⚡ Sizning navbatingiz!';

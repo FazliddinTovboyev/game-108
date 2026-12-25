@@ -180,6 +180,31 @@ class ProfilTest {
     }
 
     @Test
+    void eliminatsiya_elo_orin_boyicha_hisoblanadi() {
+        User a = users.createGuest("ElimA");
+        User b = users.createGuest("ElimB");
+        User c = users.createGuest("ElimC");
+        // Yakuniy o'rin: a 1-chi (g'olib), b 2-chi, c 3-chi — ballardan QAT'IY NAZAR
+        GameState s = new GameState();
+        s.setGameId("E" + System.nanoTime() % 100000);
+        Player pa = new Player(a.playerId(), a.displayName()); pa.setTotalScore(120); pa.setFinishPlace(1);
+        Player pb = new Player(b.playerId(), b.displayName()); pb.setTotalScore(60);  pb.setFinishPlace(2);
+        Player pc = new Player(c.playerId(), c.displayName()); pc.setTotalScore(0);   pc.setFinishPlace(3);
+        s.getPlayers().addAll(List.of(pa, pb, pc));
+
+        yozuvchi.gameEnded(s);
+
+        int ra = profil.stats(a.id()).rating();
+        int rb = profil.stats(b.id()).rating();
+        int rc = profil.stats(c.id()).rating();
+        assertTrue(ra > rb && rb > rc, "o'rin bo'yicha: " + ra + ">" + rb + ">" + rc);
+        assertEquals(0, (ra - 1000) + (rb - 1000) + (rc - 1000), "nol yig'indili");
+        // 1-o'rin g'alaba sifatida yoziladi (ko'p ball to'plagan bo'lsa ham)
+        assertEquals(1, profil.stats(a.id()).wins());
+        assertEquals(0, profil.stats(c.id()).wins());
+    }
+
+    @Test
     void kunlik_sovga_seriya_bilan() {
         User u = users.createGuest("Sovgachi");
         Instant d1 = LocalDate.of(2026, 12, 1).atTime(10, 0).atZone(ProfilService.ZONA).toInstant();
