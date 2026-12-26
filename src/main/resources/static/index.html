@@ -449,6 +449,7 @@
             background:linear-gradient(135deg,#e53935,#b71c1c);box-shadow:0 12px 36px rgba(0,0,0,.55);
             border:2px solid rgba(255,255,255,.3);}
         .turn-alert span{display:block;font-size:.74rem;font-weight:600;opacity:.92;margin-top:2px;}
+        .turn-alert.good{background:linear-gradient(135deg,#e8b84b,#c49a2a);color:#1a1205;border-color:rgba(255,255,255,.55);}
         .turn-alert.on{animation:turnAlert 1.7s cubic-bezier(.2,.9,.3,1) forwards;}
         @keyframes turnAlert{0%{opacity:0;transform:translate(-50%,-50%) scale(.6);}
             12%{opacity:1;transform:translate(-50%,-50%) scale(1.12);}
@@ -2041,7 +2042,11 @@
             if(d.currentPlayerId===G.playerId&&(d.phase||G.phase)==='PLAYING'){sfx('turn');haptic('light');}
         }
         if(d.phase!==undefined)           G.phase=d.phase;
-        if(d.myHand!==undefined)          G.myHand=d.myHand;
+        if(d.myHand!==undefined){
+            const _prevLen=G.myHand?G.myHand.length:0;
+            G.myHand=d.myHand;
+            if(_prevLen>1&&d.myHand.length===1&&(d.phase||G.phase)==='PLAYING'&&!meElim())setTimeout(showLastCardCue,220);
+        }
         if(d.topCardSuit!==undefined)     G.topCardSuit=d.topCardSuit;
         if(d.topCardRank!==undefined)     G.topCardRank=d.topCardRank;
         if(d.topCard!==undefined)         G.topCardDisp=d.topCard;
@@ -2147,11 +2152,14 @@
         clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),1200);
     }
     // jarima sizga tushganda markaziy ogohlantirish (navbat kelganda)
-    function showTurnAlert(html){
+    function showTurnAlert(html,extra){
         const el=document.getElementById('turnAlert');if(!el)return;
-        el.innerHTML=html;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');
+        el.className='turn-alert'+(extra?' '+extra:'');
+        el.innerHTML=html;void el.offsetWidth;el.classList.add('on');
         clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),1800);
     }
+    // o'zingizda 1 karta qolganda — yutishga yaqin, hayajonli ishora
+    function showLastCardCue(){ showTurnAlert('⚡ Oxirgi karta!<span>raundni tugatasiz</span>','good'); haptic('success'); }
     // 108 ga progress chizig'i (bal 108 ga yetsa o'yinchi chiqadi)
     function scoreBarHtml(score){
         const pct=Math.max(0,Math.min(100,(score/108)*100));
