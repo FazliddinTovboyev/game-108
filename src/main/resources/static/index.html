@@ -610,6 +610,11 @@
         }
         .hand .hand-card.pc.new{animation:fromDeck .72s cubic-bezier(.22,.78,.26,1) backwards;}
         @keyframes fromDeck{from{translate:var(--fx,0px) var(--fy,-120px);scale:.8;opacity:.3;}to{translate:0 0;scale:1;opacity:1;}}
+        /* deka aralashtirilganda chayqaladi (yerdagi kartalar qaytib kiradi) */
+        .deck-wrap.shuffling .deck-face{animation:deckShuffle .9s ease;}
+        @keyframes deckShuffle{0%{transform:none;}15%{transform:translateY(-5px) rotate(-6deg);}
+            35%{transform:translate(4px,-1px) rotate(5deg);}55%{transform:translateY(-3px) rotate(-3deg);}
+            78%{transform:translateX(-1px) rotate(2deg);}100%{transform:none;}}
         /* raqib kartalari — yopiq yelpig'ich va soni */
         .opp-fan{position:relative;width:46px;height:34px;margin-top:.1rem;}
         .opp-fan .bk{position:absolute;left:13px;top:3px;width:20px;height:29px;border-radius:3px;
@@ -1420,7 +1425,7 @@
                 G.canPass=false;applyState(d);
                 logMove(d.playerId,'<span class="ml-fx draw">pas</span>');
                 break;
-            case 'DECK_RESHUFFLED':toast('🔄 Deka qayta aralashtirilyapti…','info');break;
+            case 'DECK_RESHUFFLED':toast('🔄 Yerdagi kartalar aralashtirib dekaga qo&#39;yildi','info');reshuffleAnim();break;
             case 'DECK_EMPTY':     applyState(d);logMove(d.playerId,'<span class="ml-fx draw">deka bo&#39;sh — pas</span>');toast('Deka bo\'sh! Navbat o\'tkazildi.','penalty');break;
             case 'ACHIEVEMENT':    showAch(d);sfx('ach');haptic('success');break;
             case 'COINS':          setCoins(d.coins);if(d.earned>0){coinToast(`+${fmtN(d.earned)} 🪙 ${tr(d.reason||'')}`);sfx('coin');}break;
@@ -2013,6 +2018,17 @@
         const d=deckRect();
         for(let i=0;i<Math.min(count,6);i++)
             flyTo(BACK_HTML,d,toRect,{toScale:.32,fromScale:1,delay:i*125,dur:500,rot:rnd(-20,20),spin:-10,arc:22});
+    }
+    // deka tugaganda: yerdagi kartalar aralashtirib dekaga qaytadi — ko'rsatamiz
+    function reshuffleAnim(){
+        const pileEl=document.getElementById('pile');
+        const dr=deckRect(),pr=pileEl?pileEl.getBoundingClientRect():null;
+        if(!dr||!pr)return;
+        const dw=document.querySelector('.deck-wrap');
+        if(dw){dw.classList.add('shuffling');setTimeout(()=>dw.classList.remove('shuffling'),900);}
+        for(let i=0;i<7;i++)
+            flyTo(BACK_HTML,pr,dr,{fromScale:1,toScale:1,delay:i*85,dur:560,fromRot:rnd(-18,18),rot:rnd(-30,30),spin:rnd(-60,60),arc:rnd(-20,46)});
+        sfx('deal');haptic('light');
     }
     function dealToOpponents(){
         G.players.filter(p=>p.id!==G.playerId).forEach((p,j)=>{
