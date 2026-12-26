@@ -316,6 +316,26 @@
         .place-row.win .pl-name{color:var(--c-gold);font-weight:700;}
         .place-row.win .pl-pts{color:var(--c-gold);}
         .place-row.me:not(.win) .pl-name{color:var(--c-text);font-weight:600;}
+        /* o'yin yakuni — vizual podium (top 3) */
+        .podium{display:flex;justify-content:center;align-items:flex-end;gap:.35rem;margin-bottom:.9rem;}
+        .pod-col{display:flex;flex-direction:column;align-items:center;flex:1;min-width:0;max-width:34%;}
+        .pod-ava{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+            font-family:'Unbounded',sans-serif;font-weight:700;font-size:1rem;color:#1a1205;margin-bottom:.3rem;
+            background:linear-gradient(135deg,#d7dbe0,#a9afb8);border:2px solid rgba(255,255,255,.3);}
+        .pod-col.p1 .pod-ava{background:linear-gradient(135deg,#f4d772,#d4a92a);width:52px;height:52px;font-size:1.18rem;
+            box-shadow:0 0 18px rgba(232,184,75,.5);animation:crownPop .5s cubic-bezier(.175,.885,.32,1.275);}
+        .pod-col.p3 .pod-ava{background:linear-gradient(135deg,#e0a56b,#b9743a);}
+        .pod-name{font-size:.72rem;color:var(--c-text);max-width:100%;overflow:hidden;text-overflow:ellipsis;
+            white-space:nowrap;margin-bottom:.1rem;}
+        .pod-col.p1 .pod-name{color:var(--c-gold);font-weight:700;}
+        .pod-pts{font-family:'Unbounded',sans-serif;font-size:.6rem;color:var(--c-muted);margin-bottom:.35rem;}
+        .pod-bar{width:100%;border-radius:8px 8px 0 0;border:1px solid rgba(255,255,255,.08);border-bottom:none;
+            display:flex;align-items:flex-start;justify-content:center;padding-top:.3rem;font-size:1.05rem;
+            background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02));}
+        .pod-col.p1 .pod-bar{height:60px;background:linear-gradient(180deg,rgba(232,184,75,.3),rgba(232,184,75,.06));
+            border-color:rgba(232,184,75,.4);}
+        .pod-col.p2 .pod-bar{height:42px;}
+        .pod-col.p3 .pod-bar{height:30px;}
 
         /* ══ TOAST ══ */
         .toast-wrap{position:fixed;bottom:max(5rem,env(safe-area-inset-bottom));left:50%;
@@ -1879,9 +1899,27 @@
         }).join('');
     }
     // o'yin yakuni: haqiqiy chiqish tartibi (finishPlace) bo'yicha o'rinlar — 🥇🥈🥉
-    function placeRows(scores){
-        const ps=(G.players||[]).filter(p=>(p.place||0)>0).sort((a,b)=>a.place-b.place);
-        if(ps.length<2)return scoreRows(scores,true,false);
+    // o'yin yakuni — top 3 vizual podium (chap→o'ng: 2, 1, 3)
+    function podiumHtml(scores){
+        const ps=(G.players||[]).filter(p=>(p.place||0)>0).sort((a,b)=>a.place-b.place).slice(0,3);
+        if(ps.length<2)return '';
+        const med={1:'🥇',2:'🥈',3:'🥉'};
+        const col=p=>{
+            if(!p)return '';
+            const pts=(scores&&scores[p.id]!=null)?scores[p.id]:(p.totalScore??0);
+            const nm=nameOf(p.id),ini=([...(nm||'?').trim()][0]||'?').toUpperCase();
+            return `<div class="pod-col p${p.place}${p.id===G.playerId?' me':''}"><div class="pod-ava">${esc(ini)}</div>`+
+                `<div class="pod-name">${p.id===G.playerId?'★ ':''}${esc(nm)}</div>`+
+                `<div class="pod-pts">${pts} ball</div><div class="pod-bar">${med[p.place]||p.place}</div></div>`;
+        };
+        const order=ps.length===2?[ps[0],ps[1]]:[ps[1],ps[0],ps[2]];
+        return `<div class="podium">${order.map(col).join('')}</div>`;
+    }
+    function placeRows(scores,fromPlace){
+        fromPlace=fromPlace||1;
+        const ps=(G.players||[]).filter(p=>(p.place||0)>=fromPlace).sort((a,b)=>a.place-b.place);
+        if(!ps.length)return fromPlace===1?scoreRows(scores,true,false):'';
+        if(ps.length<2&&fromPlace===1)return scoreRows(scores,true,false);
         const med={1:'🥇',2:'🥈',3:'🥉'};
         return ps.map(p=>{
             const pts=(scores&&scores[p.id]!=null)?scores[p.id]:(p.totalScore??0);
@@ -1914,7 +1952,8 @@
         if(gameOver){
             // o'yin yakuni — yakuniy o'rinlar (podium), 🥇🥈🥉
             document.getElementById('myHandInRoundModal').innerHTML='';
-            document.getElementById('rScores').innerHTML='<div class="mhm-label">Yakuniy natija</div>'+placeRows(totals);
+            const pod=podiumHtml(totals);
+            document.getElementById('rScores').innerHTML='<div class="mhm-label">Yakuniy natija</div>'+pod+(pod?placeRows(totals,4):placeRows(totals));
         }else{
             const rs=roundScores||G.lastRoundScores;
             let html='';
