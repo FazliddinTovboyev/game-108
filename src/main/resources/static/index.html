@@ -1634,6 +1634,8 @@
     }
     function onStateUpdate(d,reason){
         syncClock(d);
+        // navbat endi menga o'tdimi (eski qiymat bilan solishtiramiz, applyState'dan oldin)
+        const becameMyTurn=d.currentPlayerId===G.playerId&&G.currentPlayerId!==G.playerId;
         if(reason==='played'||reason==='penalty') G.canPass=false;
         if(d.currentPlayerId&&d.currentPlayerId!==G.currentPlayerId) G.canPass=false;
         // animatsiyalar: yurilgan karta o'yinchi joyidan maydonga uchadi, olingan karta dekadan raqibga
@@ -1657,11 +1659,13 @@
             const oe=document.querySelector(`.opp[data-id="${CSS.escape(d.playerId)}"]`);
             if(oe){oe.classList.add('just-played');setTimeout(()=>oe.classList.remove('just-played'),650);}
         }
+        // navbat menga kelganida yengil ovoz+tebranish (qaramayotganда ham sezish uchun)
+        if(becameMyTurn&&G.phase==='PLAYING'&&!meElim()){sfx('turn');haptic('light');}
         if(reason==='drawn'&&d.playerId===G.playerId&&d.canPass){
             G.canPass=true;renderPassBtn();
             toast('Karta oldingiz. Yuring yoki "Pas" bosing.');
         }
-        if(reason==='played'){logMove(d.playerId,logCard(d.cardSuit,d.cardRank));sfx('play');}
+        if(reason==='played'){logMove(d.playerId,logCard(d.cardSuit,d.cardRank));sfx('play');if(d.playerId===G.playerId)haptic('light');}
         if(reason==='drawn'){ logMove(d.playerId,'<span class="ml-fx draw">karta oldi</span>');sfx('draw');}
         if(reason==='penalty'){
             logMove(d.playerId,`<span class="ml-fx">+${d.count} jarima oldi</span>`);
