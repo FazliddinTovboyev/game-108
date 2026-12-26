@@ -544,6 +544,12 @@
         .pc-fx{position:absolute;bottom:.38em;left:.34em;font-family:'Unbounded',sans-serif;font-size:.48em;font-weight:700;
             color:#fff;border-radius:.6em;padding:.15em .4em;z-index:2;background:#8a8a99;}
         .pc-fx.pen{background:#d32f2f;}.pc-fx.skip{background:#1e88e5;}.pc-fx.again{background:#43a047;}.pc-fx.queen{background:#8e24aa;}
+        /* 4 rangli deka — ♠ qora, ♥ qizil, ♦ ko'k, ♣ yashil (pika va chilli aniq farqlansin) */
+        .pc.sc-DIAMONDS,.mhm-card.sc-DIAMONDS,.open-card.sc-DIAMONDS,.ml-card.sc-DIAMONDS,.mini-card.sc-DIAMONDS,.st-sym.sc-DIAMONDS{color:#2277d4;}
+        .pc.sc-CLUBS,.mhm-card.sc-CLUBS,.open-card.sc-CLUBS,.ml-card.sc-CLUBS,.mini-card.sc-CLUBS,.st-sym.sc-CLUBS{color:#1f8a46;}
+        .suit-btn[data-suit="DIAMONDS"]{color:#5ba7e6;}
+        .suit-btn[data-suit="CLUBS"]{color:#49c47a;}
+        .suit-btn[data-suit="SPADES"]{color:#e8e3d8;}
         .pc-pips{position:absolute;top:15%;bottom:15%;left:27%;right:27%;}
         .pip{position:absolute;transform:translate(-50%,-50%);font-size:1.22em;}
         .pip.f{transform:translate(-50%,-50%) rotate(180deg);}
@@ -602,7 +608,7 @@
             .hand .hand-card.pc:hover{transform:translateY(calc(var(--ty,0px) + var(--lift,0px) - 8px)) rotate(var(--rot,0deg));box-shadow:var(--shadow-hover);}
             .hand .hand-card.pc.playable:hover{--lift:-28px;box-shadow:var(--shadow-hover),0 0 0 2px var(--c-gold),0 0 24px rgba(232,184,75,.35);}
         }
-        .hand .hand-card.pc.new{animation:fromDeck .5s cubic-bezier(.2,.8,.3,1) backwards;}
+        .hand .hand-card.pc.new{animation:fromDeck .72s cubic-bezier(.22,.78,.26,1) backwards;}
         @keyframes fromDeck{from{translate:var(--fx,0px) var(--fy,-120px);scale:.8;opacity:.3;}to{translate:0 0;scale:1;opacity:1;}}
         /* raqib kartalari — yopiq yelpig'ich va soni */
         .opp-fan{position:relative;width:46px;height:34px;margin-top:.1rem;}
@@ -1239,7 +1245,7 @@
     function miniCardsHtml(hand){
         return (hand||[]).map(c=>{
             const isR=c.suit==='HEARTS'||c.suit==='DIAMONDS';
-            return `<div class="mhm-card ${isR?'r':'b'} ${c.rank==='NINE'?'nine':''}">${RANK_LBL[c.rank]||'?'}<span>${SUIT_SYM[c.suit]||'?'}</span></div>`;
+            return `<div class="mhm-card ${isR?'r':'b'} sc-${c.suit} ${c.rank==='NINE'?'nine':''}">${RANK_LBL[c.rank]||'?'}<span>${SUIT_SYM[c.suit]||'?'}</span></div>`;
         }).join('');
     }
     const SPEED_LBL={FAST:tr('Tez · 15 s'),NORMAL:tr('Oddiy · 30 s'),SLOW:tr('Sekin · 60 s')};
@@ -1901,7 +1907,7 @@
             const isR=c.suit==='HEARTS'||c.suit==='DIAMONDS';
             const sym=SUIT_SYM[c.suit]||'?';const lbl=RANK_LBL[c.rank]||'?';
             const hint=showPlayableHint&&canPlay(c)?'playable-hint':'';
-            return `<div class="mhm-card ${isR?'r':'b'} ${hint}">${lbl}<span>${sym}</span></div>`;
+            return `<div class="mhm-card ${isR?'r':'b'} sc-${c.suit} ${hint}">${lbl}<span>${sym}</span></div>`;
         }).join('');
         el.innerHTML=`<div class="mhm-label">Mening kartalarim</div>${cards}`;
     }
@@ -1974,7 +1980,7 @@
         else if(c.rank==='ACE')body=`<div class="pc-ace">${sym}</div>`;
         else{const h=`${FIG[c.rank]||lbl}<small>${sym}</small>`;body=`<div class="pc-court"><div class="half">${h}</div><div class="half f">${h}</div></div>`;}
         const idx=`<b${lbl.length>1?' class="two"':''}>${lbl}</b><i>${sym}</i>`;
-        return `<div class="pc ${isR?'red':''} ${cls||''}" ${attrs||''}><div class="pc-idx">${idx}</div><span class="pc-pt ${pts===0?'z':''}">${pts}</span>`+
+        return `<div class="pc ${isR?'red':''} sc-${c.suit} ${cls||''}" ${attrs||''}><div class="pc-idx">${idx}</div><span class="pc-pt ${pts===0?'z':''}">${pts}</span>`+
             `${fx?`<span class="pc-fx ${fx[1]}">${fx[0]}</span>`:''}${body}<div class="pc-idx br">${idx}</div></div>`;
     }
     const BACK_HTML='<div class="pc pc-back"></div>';
@@ -2088,7 +2094,7 @@
     function openCardsHtml(hand){
         return (hand||[]).map((c,i)=>{
             const isR=c.suit==='HEARTS'||c.suit==='DIAMONDS';
-            return `<div class="open-card ${isR?'r':''} ${c.rank==='NINE'?'nine':''}" style="animation-delay:${.1+i*.06}s">${RANK_LBL[c.rank]||'?'}<span>${SUIT_SYM[c.suit]||''}</span></div>`;
+            return `<div class="open-card ${isR?'r':''} sc-${c.suit} ${c.rank==='NINE'?'nine':''}" style="animation-delay:${.1+i*.06}s">${RANK_LBL[c.rank]||'?'}<span>${SUIT_SYM[c.suit]||''}</span></div>`;
         }).join('');
     }
 
@@ -2111,7 +2117,7 @@
             const t=rank==='QUEEN'&&G.chosenSuit?'→ '+(SUIT_SYM[G.chosenSuit]||''):fx[0];
             fxHtml=`<span class="ml-fx ${fx[1]}">${t}</span>`;
         }
-        return `<span class="ml-card ${isR?'r':''}">${RANK_LBL[rank]||'?'}${SUIT_SYM[suit]||''}</span>${fxHtml}`;
+        return `<span class="ml-card ${isR?'r':''} sc-${suit}">${RANK_LBL[rank]||'?'}${SUIT_SYM[suit]||''}</span>${fxHtml}`;
     }
     // Kartani o'ynash: bosib ham (tap), yuqoriga surib ham (drag) bo'ladi
     (function(){
@@ -2201,7 +2207,7 @@
         const tag=document.getElementById('suitTag');
         if(G.queenActive&&G.chosenSuit){
             const red=G.chosenSuit==='HEARTS'||G.chosenSuit==='DIAMONDS';
-            tag.innerHTML=`<span class="st-arrow">→</span><span class="st-sym${red?' r':''}">${SUIT_SYM[G.chosenSuit]||''}</span>`;
+            tag.innerHTML=`<span class="st-arrow">→</span><span class="st-sym${red?' r':''} sc-${G.chosenSuit}">${SUIT_SYM[G.chosenSuit]||''}</span>`;
             tag.classList.add('show');
         } else tag.classList.remove('show');
     }
