@@ -55,7 +55,7 @@ public class GameState {
     }
 
     private String  ownerId;                 // stolni yaratgan (yoki hozirgi egasi)
-    private int     maxPlayers    = 4;       // 2–4
+    private int     maxPlayers    = 4;       // 2–6
     private Speed   speed         = Speed.NORMAL;
     private boolean privateTable  = false;   // ro'yxatda ko'rinmaydi, parol yoki taklif kerak
     private String  passwordHash  = null;    // SHA-256(salt + parol), hex

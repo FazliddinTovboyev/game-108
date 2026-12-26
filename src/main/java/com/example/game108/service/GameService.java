@@ -1035,7 +1035,7 @@ public class GameService {
 
     private static int normMax(Integer m) {
         if (m == null) return 4;
-        if (m < 2 || m > 4) throw new IllegalArgumentException("O'yinchilar soni 2–4 bo'lishi kerak");
+        if (m < 2 || m > 6) throw new IllegalArgumentException("O'yinchilar soni 2–6 bo'lishi kerak");
         return m;
     }
 

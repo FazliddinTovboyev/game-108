@@ -316,6 +316,10 @@
         @media(max-width:600px){
             .scoreboard{display:none;}
             .opp-avatar{width:36px;height:36px;font-size:.92rem;}
+            /* 5-6 kishilik stolda raqiblar tor ekranga sig'sin */
+            .opponents{gap:.4rem;}
+            .opp-name{max-width:58px;}
+            .opp-hand{max-width:70px;}
             /* header tor ekranga sig'sin: oraliqlar kichik, ulanish matni yashirin (LED qoladi), Chiqish kesilmasin */
             .g-header{padding:.4rem .6rem;gap:.4rem;}
             .g-logo{font-size:.8rem;flex-shrink:0;}
@@ -426,15 +430,16 @@
         /* yurishlar lentasi */
         .move-log{display:flex;justify-content:center;gap:.35rem;flex-wrap:nowrap;overflow:hidden;
             min-height:24px;flex-shrink:0;padding:0 .3rem;}
-        .ml-item{display:flex;align-items:center;gap:.3rem;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.06);
-            border-radius:14px;padding:.15rem .55rem .15rem .2rem;font-size:.7rem;white-space:nowrap;
-            animation:toastIn .25s ease;max-width:46vw;overflow:hidden;}
+        .ml-item{display:flex;align-items:center;gap:.22rem;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.06);
+            border-radius:12px;padding:.1rem .4rem .1rem .16rem;font-size:.62rem;white-space:nowrap;
+            animation:toastIn .25s ease;max-width:42vw;overflow:hidden;}
         .ml-item:first-child{border-color:rgba(212,175,55,.45);background:rgba(40,32,20,.55);box-shadow:0 0 10px rgba(212,175,55,.18);font-weight:600;}
-        .ml-item:nth-child(2){opacity:.6;}
-        .ml-item:nth-child(3){opacity:.38;}
-        .ml-item:nth-child(n+4){display:none;}
-        .ml-av{width:18px;height:18px;border-radius:50%;background:#2a2230;display:flex;align-items:center;
-            justify-content:center;font-size:.6rem;overflow:hidden;flex-shrink:0;}
+        .ml-item:nth-child(2){opacity:.55;}
+        .ml-item:nth-child(n+3){display:none;}
+        /* ixcham: eski amallarda ism yashirin — faqat avatar + karta */
+        .ml-item:not(:first-child) span:not(.ml-av):not(.ml-card):not(.ml-fx){display:none;}
+        .ml-av{width:16px;height:16px;border-radius:50%;background:#2a2230;display:flex;align-items:center;
+            justify-content:center;font-size:.55rem;overflow:hidden;flex-shrink:0;}
         .ml-av img{width:100%;height:100%;object-fit:cover;}
         .ml-card{font-weight:700;background:var(--c-card);color:#1a1a1a;border-radius:4px;padding:0 .25rem;}
         .ml-card.r{color:var(--c-red);}
@@ -444,9 +449,12 @@
         .ml-fx.draw{color:var(--c-muted);font-weight:400;}
         @media(min-width:900px){
             .move-log{position:fixed;left:.8rem;top:4rem;flex-direction:column;align-items:flex-start;z-index:20;}
-            .ml-item:nth-child(n+4){display:flex;}
+            .ml-item{max-width:240px;font-size:.7rem;padding:.15rem .55rem .15rem .2rem;gap:.3rem;}
+            .ml-item:nth-child(-n+6){display:flex;}
             .ml-item:nth-child(n+7){display:none;}
-            .ml-item{max-width:240px;}
+            .ml-item:nth-child(2){opacity:.75;}
+            /* keng ekranda yon panelda ismlar ko'rinsin */
+            .ml-item:not(:first-child) span:not(.ml-av):not(.ml-card):not(.ml-fx){display:inline;}
         }
         /* raund oxiri: har o'yinchining qolgan kartalari */
         .sr-row{padding:.35rem 0;border-bottom:1px solid rgba(255,255,255,.04);}
@@ -580,6 +588,11 @@
             box-shadow:-3px 3px 10px rgba(0,0,0,.35),0 0 0 2px var(--c-gold),0 0 18px rgba(232,184,75,.35);}
         .hand .hand-card.pc.dull{opacity:1;filter:brightness(.6) saturate(.55);}
         .hand .hand-card.pc:active{transform:translateY(calc(var(--ty,0px) + var(--lift,0px) - 6px)) rotate(var(--rot,0deg));}
+        /* surib yurish: karta barmoq ortidan boradi, yetarli ko'tarilsa "qo'yishga tayyor" */
+        .hand .hand-card.pc.dragging{transition:none;z-index:999;cursor:grabbing;
+            transform:translate(var(--dx,0px),calc(var(--ty,0px) + var(--lift,0px) + var(--dy,0px))) rotate(calc(var(--rot,0deg) * .4)) scale(1.05);
+            box-shadow:0 16px 36px rgba(0,0,0,.55),0 0 0 2px var(--c-gold),0 0 28px rgba(232,184,75,.5);}
+        .hand .hand-card.pc.drop-ready{box-shadow:0 18px 40px rgba(0,0,0,.6),0 0 0 3px var(--c-gold),0 0 34px rgba(232,184,75,.75);filter:brightness(1.08);}
         @media(min-width:601px){
             .hand .hand-card.pc:hover{transform:translateY(calc(var(--ty,0px) + var(--lift,0px) - 8px)) rotate(var(--rot,0deg));box-shadow:var(--shadow-hover);}
             .hand .hand-card.pc.playable:hover{--lift:-28px;box-shadow:var(--shadow-hover),0 0 0 2px var(--c-gold),0 0 24px rgba(232,184,75,.35);}
@@ -861,6 +874,8 @@
                 <button class="chip" data-v="2">2 kishi</button>
                 <button class="chip" data-v="3">3 kishi</button>
                 <button class="chip" data-v="4">4 kishi</button>
+                <button class="chip" data-v="5">5 kishi</button>
+                <button class="chip" data-v="6">6 kishi</button>
             </div>
             <button class="btn btn-gold" onclick="doQuick()">O'ynash</button>
             <div class="muted">Bo'sh joylar 15 soniyada to'lmasa, ularni botlar egallaydi.</div>
@@ -873,6 +888,8 @@
                 <button class="chip" data-v="2">2</button>
                 <button class="chip" data-v="3">3</button>
                 <button class="chip on" data-v="4">4</button>
+                <button class="chip" data-v="5">5</button>
+                <button class="chip" data-v="6">6</button>
             </div>
             <div class="field"><label>Navbat vaqti</label></div>
             <div class="chips" id="newSpeed">
@@ -1955,9 +1972,9 @@
         const mx=(fx+tx)/2,my=Math.min(fy,ty)-(opts.arc??40);
         const a=f.animate([
             {transform:`translate(${fx}px,${fy}px) rotate(${opts.fromRot||0}deg) scale(${s0})`},
-            {transform:`translate(${mx}px,${my}px) rotate(${((opts.fromRot||0)+(opts.rot||0))/2+(opts.spin??8)}deg) scale(${(s0+s1)/2*1.08})`,offset:.5},
+            {transform:`translate(${mx}px,${my}px) rotate(${((opts.fromRot||0)+(opts.rot||0))/2+(opts.spin??7)}deg) scale(${(s0+s1)/2*1.09})`,offset:.55},
             {transform:`translate(${tx}px,${ty}px) rotate(${opts.rot||0}deg) scale(${s1})`}],
-            {duration:opts.dur||420,delay:opts.delay||0,easing:'cubic-bezier(.3,.7,.3,1)',fill:'both'});
+            {duration:opts.dur||560,delay:opts.delay||0,easing:'cubic-bezier(.33,.72,.25,1)',fill:'both'});
         a.onfinish=()=>{f.remove();opts.done&&opts.done();};
     }
     function oppRect(id){
@@ -1968,7 +1985,7 @@
     function flyBacks(toRect,count){
         const d=deckRect();
         for(let i=0;i<Math.min(count,6);i++)
-            flyTo(BACK_HTML,d,toRect,{toScale:.32,fromScale:1,delay:i*110,dur:420,rot:rnd(-20,20),spin:-10,arc:20});
+            flyTo(BACK_HTML,d,toRect,{toScale:.32,fromScale:1,delay:i*125,dur:500,rot:rnd(-20,20),spin:-10,arc:22});
     }
     function dealToOpponents(){
         G.players.filter(p=>p.id!==G.playerId).forEach((p,j)=>{
@@ -1988,7 +2005,7 @@
         if(fromRect){
             const top=document.getElementById('pile').lastElementChild;
             top.style.visibility='hidden';
-            flyTo(cardHtml(p),fromRect,top.getBoundingClientRect(),{rot:p.rot,fromRot:fromRot||0,dur:430,arc:30,
+            flyTo(cardHtml(p),fromRect,top.getBoundingClientRect(),{rot:p.rot,fromRot:fromRot||0,dur:590,arc:42,
                 done:()=>{top.style.visibility='';}});
         }
     }
@@ -2075,9 +2092,37 @@
         }
         return `<span class="ml-card ${isR?'r':''}">${RANK_LBL[rank]||'?'}${SUIT_SYM[suit]||''}</span>${fxHtml}`;
     }
-    document.getElementById('myHand').addEventListener('click',e=>{
-        const c=e.target.closest('.hand-card');if(c&&c.dataset.can==='1')doPlay(c.dataset.suit,c.dataset.rank);
-    });
+    // Kartani o'ynash: bosib ham (tap), yuqoriga surib ham (drag) bo'ladi
+    (function(){
+        const hand=document.getElementById('myHand');
+        const TAP=6, PLAY_UP=52;   // px: shuncha surilsa drag; shuncha yuqoriga chiqsa o'ynaladi
+        let drag=null;
+        function clear(el){el.classList.remove('dragging','drop-ready');el.style.removeProperty('--dx');el.style.removeProperty('--dy');}
+        hand.addEventListener('pointerdown',e=>{
+            if(e.button&&e.button!==0)return;
+            const c=e.target.closest('.hand-card');if(!c)return;
+            drag={el:c,id:e.pointerId,x0:e.clientX,y0:e.clientY,move:0,dy:0,can:c.dataset.can==='1'};
+            try{c.setPointerCapture(e.pointerId);}catch(_){}
+        });
+        hand.addEventListener('pointermove',e=>{
+            if(!drag||e.pointerId!==drag.id)return;
+            const dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;
+            drag.move=Math.hypot(dx,dy);drag.dy=dy;
+            if(drag.can&&drag.move>TAP){
+                drag.el.classList.add('dragging');
+                drag.el.style.setProperty('--dx',dx.toFixed(0)+'px');
+                drag.el.style.setProperty('--dy',dy.toFixed(0)+'px');
+                drag.el.classList.toggle('drop-ready',dy<-PLAY_UP);
+            }
+        });
+        function end(e){
+            if(!drag)return;const d=drag;drag=null;clear(d.el);
+            if(!d.can)return;
+            if(d.move<TAP||d.dy<-PLAY_UP)doPlay(d.el.dataset.suit,d.el.dataset.rank); // tap yoki yuqoriga surish
+        }
+        hand.addEventListener('pointerup',end);
+        hand.addEventListener('pointercancel',()=>{if(drag){clear(drag.el);drag=null;}});
+    })();
     function canPlay(c){
         if(G.penaltyActive){
             if(G.penaltyType==='SIX')         return c.rank==='SIX';
