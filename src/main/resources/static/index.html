@@ -698,6 +698,14 @@
         .opp.active .tring,.me-av.active .tring{display:block;}
         .tring.low{animation:ringPulse .5s ease-in-out infinite alternate;}
         @keyframes ringPulse{from{filter:none;}to{filter:drop-shadow(0 0 5px #e53935) brightness(1.3);}}
+        /* navbat egasi avatarida qolgan soniya (oxirgi 10 s) */
+        .opp-av-wrap{position:relative;}
+        .ring-sec{position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);min-width:17px;height:17px;
+            padding:0 3px;border-radius:9px;display:none;font-size:.6rem;font-weight:800;line-height:17px;
+            text-align:center;color:#1a1205;background:var(--c-gold);box-shadow:0 1px 4px rgba(0,0,0,.55);z-index:6;}
+        .ring-sec.show{display:block;}
+        .ring-sec.urgent{background:#e53935;color:#fff;animation:secPulse .5s ease-in-out infinite alternate;}
+        @keyframes secPulse{from{transform:translateX(-50%) scale(1);}to{transform:translateX(-50%) scale(1.25);}}
         .opp.active .opp-avatar{border-color:transparent;box-shadow:none;}
         .me-av{position:relative;width:34px;height:34px;flex-shrink:0;}
         .me-av-in{width:100%;height:100%;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;
@@ -1217,7 +1225,7 @@
         <div class="player-section">
             <div class="coach" id="coach"></div>
             <div class="player-bar">
-                <span class="me-av" id="meAv"><span class="me-av-in" id="meAvIn"></span><span class="tring"></span></span>
+                <span class="me-av" id="meAv"><span class="me-av-in" id="meAvIn"></span><span class="tring"></span><span class="ring-sec"></span></span>
                 <span class="player-name" id="myName">—</span>
                 <span class="player-score">Ball: <b id="myScore">0</b></span>
                 <span id="myScoreBar"></span>
@@ -2374,7 +2382,7 @@
                 handHtml=`<div class="opp-fan">${backs}<span class="opp-cnt ${hs?(near?'danger':''):'zero'}">${hs}</span></div>`;
             }
             return `<div class="opp ${active?'active':''} ${elim?'elim':''} ${near?'near-win':''} ${p.connected?'':'off'}" data-id="${esc(p.id)}">
-      <div class="opp-av-wrap"><div class="opp-avatar">${avatarHtml(p)}</div><span class="tring"></span>${extra}</div>
+      <div class="opp-av-wrap"><div class="opp-avatar">${avatarHtml(p)}</div><span class="tring"></span><span class="ring-sec"></span>${extra}</div>
       <div class="opp-name">${esc(p.username)}${st}</div>
       ${handHtml}
       <div class="opp-score">${score} ball</div>
@@ -2464,6 +2472,13 @@
             const sec=Math.ceil(left/1000);
             if(G.lastTick!==sec){G.lastTick=sec;sfx('tick');if(sec===3)haptic('light');}
         }else G.lastTick=null;
+        // navbat egasi avatarida qolgan soniya (oxirgi 10 s) — mobilda ham ko'rinadi
+        document.querySelectorAll('.ring-sec.show').forEach(s=>s.classList.remove('show','urgent'));
+        if(left>0&&left<=10000){
+            const el2=document.querySelector(G.currentPlayerId===G.playerId
+                ?'#meAv .ring-sec':`.opp[data-id="${G.currentPlayerId}"] .ring-sec`);
+            if(el2){el2.textContent=Math.ceil(left/1000);el2.classList.add('show');if(left<5000)el2.classList.add('urgent');}
+        }
         // halqa: yashil → sariq → qizil
         const f=pct/100,col=f>.5?'#43a047':f>.25?'#e8b84b':'#e53935';
         document.querySelectorAll('.opp.active .tring,.me-av.active .tring').forEach(r=>{
