@@ -749,6 +749,27 @@ public class GameService {
         sessionManager.sendToPlayer(playerId, msg);
     }
 
+    // ── Tez reaksiya (emoji) — o'yin holatiga ta'sir qilmaydi ──
+    private final java.util.Map<String,Long> reaksiyaVaqt = new java.util.HashMap<>();
+    private static final java.util.Set<String> EMOJILAR =
+            java.util.Set.of("\uD83D\uDC4D","\uD83D\uDE02","\uD83D\uDE2E","\uD83D\uDD25",
+                    "\uD83D\uDC4F","\uD83D\uDE22","\uD83E\uDD14","\uD83C\uDF89");
+
+    /** Hammaga qisqa emoji ko'rsatadi; o'yin qoidalariga tegmaydi. */
+    public synchronized void react(String gameId, String playerId, String emoji) {
+        GameState s = getGame(gameId);
+        Player p = s.findPlayer(playerId);
+        if (p == null || emoji == null || !EMOJILAR.contains(emoji)) return;
+        long now = System.currentTimeMillis();
+        Long oxirgi = reaksiyaVaqt.get(playerId);
+        if (oxirgi != null && now - oxirgi < 1200) return;   // spamga qarshi
+        reaksiyaVaqt.put(playerId, now);
+        java.util.Map<String,Object> d = new java.util.HashMap<>();
+        d.put("playerId", playerId);
+        d.put("emoji", emoji);
+        broadcast(s, GameMessage.of("REACTION", gameId, d));
+    }
+
     // ══════════════════════════════════════════
     //  9b. PAUZA (hamma rozi bo'lsa to'xtaydi/davom etadi)
     // ══════════════════════════════════════════

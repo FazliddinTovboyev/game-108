@@ -403,6 +403,20 @@
         .btn-row .btn{margin:0;}
         .g-leave{background:none;border:1px solid var(--c-border);color:var(--c-muted);border-radius:6px;
             font-size:.7rem;padding:.25rem .55rem;cursor:pointer;}
+        /* tez reaksiya — emoji tanlash paneli va suzuvchi emoji */
+        .react-bar{position:fixed;top:46px;right:8px;z-index:60;display:none;gap:.1rem;padding:.35rem .4rem;
+            background:var(--c-card);border:1px solid var(--c-border);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);}
+        .react-bar.open{display:flex;animation:rbIn .16s ease;}
+        @keyframes rbIn{from{opacity:0;transform:translateY(-6px) scale(.95);}to{opacity:1;transform:none;}}
+        .react-bar button{background:none;border:none;font-size:1.35rem;line-height:1;padding:.18rem .22rem;
+            border-radius:9px;cursor:pointer;transition:transform .12s,background .12s;}
+        .react-bar button:hover,.react-bar button:active{transform:scale(1.3);background:rgba(255,255,255,.08);}
+        .reaction-float{position:fixed;z-index:70;font-size:1.9rem;pointer-events:none;
+            filter:drop-shadow(0 3px 6px rgba(0,0,0,.5));animation:reactFloat 1.6s ease-out forwards;}
+        @keyframes reactFloat{0%{opacity:0;transform:translate(-50%,0) scale(.4);}
+            18%{opacity:1;transform:translate(-50%,-14px) scale(1.2);}
+            35%{transform:translate(-50%,-26px) scale(1);}
+            100%{opacity:0;transform:translate(-50%,-92px) scale(.9);}}
         .turn-timer{height:3px;background:rgba(255,255,255,.06);flex-shrink:0;}
         .turn-timer div{height:100%;width:0;background:var(--c-gold);transition:width .25s linear;}
         .turn-timer.low div{background:var(--c-red);}
@@ -1146,11 +1160,13 @@
         </div>
         <div style="display:flex;align-items:center;gap:.6rem">
             <div class="ws-badge"><div class="ws-led" id="wsLed"></div><span id="wsLbl">...</span></div>
+            <button class="g-leave" id="reactBtn" onclick="toggleReactBar(event)" title="Reaksiya" style="display:none">😊</button>
             <button class="g-leave" id="pauseBtn" onclick="reqPause()" title="Pauza" style="display:none">⏸</button>
             <button class="g-leave" id="sndBtn" onclick="toggleSound()" title="Ovoz">🔊</button>
             <button class="g-leave" onclick="doLeave()">Chiqish</button>
         </div>
     </div>
+    <div class="react-bar" id="reactBar"></div>
     <div class="turn-timer" id="turnTimer"><div id="timerFill"></div></div>
 
     <div class="g-table">
@@ -1474,6 +1490,7 @@
             case 'VOTE_CANCELLED': G.vote=null;toast('Ovoz berish bekor qilindi','info');renderPauseUI();break;
             case 'PAUSED':         G.vote=null;applyState(d);toast('⏸ O\'yin pauzada'+(d.byName?' ('+d.byName+')':''),'info');haptic('light');renderPauseUI();break;
             case 'RESUMED':        G.vote=null;applyState(d);toast('▶ O\'yin davom etmoqda','info');renderPauseUI();break;
+            case 'REACTION':       floatReaction(d.playerId,d.emoji);break;
             case 'ACHIEVEMENT':    showAch(d);sfx('ach');haptic('success');break;
             case 'COINS':          setCoins(d.coins);if(d.earned>0){coinToast(`+${fmtN(d.earned)} 🪙 ${tr(d.reason||'')}`);sfx('coin');}break;
             case 'FRIEND_INVITE':  showInvite(d);sfx('turn');haptic('medium');break;
@@ -2040,9 +2057,34 @@
         const col=pct>=85?'#e53935':pct>=62?'#fb8c00':'#43a047';
         return `<div class="score-bar${score>=90?' danger':''}" title="${score} / 108 — 108 ga yetsa chiqadi"><i style="width:${pct}%;background:${col}"></i></div>`;
     }
+    // ── tez reaksiya (emoji) ──
+    const REACT_EMOJIS=['\u{1F44D}','\u{1F602}','\u{1F62E}','\u{1F525}','\u{1F44F}','\u{1F622}','\u{1F914}','\u{1F389}'];
+    function buildReactBar(){
+        const b=document.getElementById('reactBar');if(!b||b.dataset.built)return;
+        b.innerHTML=REACT_EMOJIS.map(e=>`<button type="button" onclick="sendReact('${e}')">${e}</button>`).join('');
+        b.dataset.built='1';
+    }
+    function toggleReactBar(ev){ if(ev)ev.stopPropagation(); buildReactBar();
+        document.getElementById('reactBar').classList.toggle('open'); }
+    function sendReact(e){ send({type:'REACT',emoji:e}); document.getElementById('reactBar').classList.remove('open'); }
+    function floatReaction(pid,emoji){
+        if(document.hidden||!emoji)return;
+        let el=(pid===G.playerId)?document.getElementById('meAv')
+              :document.querySelector(`.opp[data-id="${pid}"] .opp-avatar`)||document.querySelector(`.opp[data-id="${pid}"]`);
+        if(!el)return;
+        const r=el.getBoundingClientRect();
+        const f=document.createElement('div');f.className='reaction-float';f.textContent=emoji;
+        f.style.left=(r.left+r.width/2)+'px';f.style.top=(r.top-6)+'px';
+        document.body.appendChild(f);setTimeout(()=>f.remove(),1700);
+        try{haptic('light');}catch(_){}
+    }
+    document.addEventListener('click',e=>{const b=document.getElementById('reactBar');
+        if(b&&b.classList.contains('open')&&!b.contains(e.target)&&e.target.id!=='reactBtn')b.classList.remove('open');});
     function renderPauseUI(){
         const ov=document.getElementById('pauseOverlay'),pb=document.getElementById('pauseBtn');
         if(pb) pb.style.display=(G.phase==='PLAYING'&&!G.paused&&!G.vote&&!meElim())?'':'none';
+        const rb=document.getElementById('reactBtn');
+        if(rb) rb.style.display=(G.phase==='PLAYING'&&G.players&&G.players.length>1)?'':'none';
         if(!ov) return;
         const em=document.getElementById('pauseEmoji'),ti=document.getElementById('pauseTitle'),
               su=document.getElementById('pauseSub'),pr=document.getElementById('pauseProg'),bt=document.getElementById('pauseBtns');

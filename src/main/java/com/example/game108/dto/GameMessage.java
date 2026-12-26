@@ -34,6 +34,7 @@ public class GameMessage {
     private String  password;      // CREATE_TABLE / JOIN_TABLE
     private String  invite;        // JOIN_TABLE: havoladagi kalit
     private String  targetId;      // REMOVE_BOT
+    private String  emoji;         // REACT: tez reaksiya
 
     // ── Factory: Server → Client eventlar ──
 

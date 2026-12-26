@@ -108,6 +108,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             case "RESUME_REQUEST" -> gameService.requestResume(myTable(me), me);
             case "VOTE_YES"       -> gameService.vote(myTable(me), me, true);
             case "VOTE_NO"        -> gameService.vote(myTable(me), me, false);
+            case "REACT"          -> gameService.react(myTable(me), me, msg.getEmoji());
             default -> sendError(session, "Noma'lum harakat: " + type);
         }
     }
