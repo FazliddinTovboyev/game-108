@@ -706,6 +706,17 @@
         .ring-sec.show{display:block;}
         .ring-sec.urgent{background:#e53935;color:#fff;animation:secPulse .5s ease-in-out infinite alternate;}
         @keyframes secPulse{from{transform:translateX(-50%) scale(1);}to{transform:translateX(-50%) scale(1.25);}}
+        /* raund g'olibi avatariga toj + oltin porlash */
+        .opp.winner .opp-avatar,.me-av.winner{box-shadow:0 0 0 2px var(--c-gold),0 0 16px rgba(232,184,75,.7)!important;}
+        .me-av .crown{display:none;}
+        .me-av.winner .crown{display:block;}
+        .crown{position:absolute;top:-15px;left:50%;font-size:1.15rem;pointer-events:none;z-index:7;
+            filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));
+            animation:crownPop .5s ease,crownBob 1.8s ease-in-out .5s infinite;}
+        @keyframes crownPop{0%{opacity:0;transform:translateX(-50%) translateY(6px) scale(.3);}
+            60%{transform:translateX(-50%) translateY(-2px) scale(1.2);}
+            100%{opacity:1;transform:translateX(-50%) scale(1);}}
+        @keyframes crownBob{0%,100%{transform:translateX(-50%) translateY(0);}50%{transform:translateX(-50%) translateY(-3px);}}
         .opp.active .opp-avatar{border-color:transparent;box-shadow:none;}
         .me-av{position:relative;width:34px;height:34px;flex-shrink:0;}
         .me-av-in{width:100%;height:100%;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;
@@ -1225,7 +1236,7 @@
         <div class="player-section">
             <div class="coach" id="coach"></div>
             <div class="player-bar">
-                <span class="me-av" id="meAv"><span class="me-av-in" id="meAvIn"></span><span class="tring"></span><span class="ring-sec"></span></span>
+                <span class="me-av" id="meAv"><span class="me-av-in" id="meAvIn"></span><span class="tring"></span><span class="ring-sec"></span><span class="crown">👑</span></span>
                 <span class="player-name" id="myName">—</span>
                 <span class="player-score">Ball: <b id="myScore">0</b></span>
                 <span id="myScoreBar"></span>
@@ -2054,6 +2065,7 @@
         const myS=myP?.totalScore??G.scores[G.playerId]??0;
         document.getElementById('myScore').textContent=myS;
         document.getElementById('myScoreBar').innerHTML=meElim()?'':scoreBarHtml(myS);
+        document.getElementById('meAv').classList.toggle('winner',G.phase==='ROUND_END'&&G.roundWinnerId===G.playerId);
         renderPauseUI();
         tickTimer();
     }
@@ -2381,8 +2393,9 @@
                 const backs=Array(nb).fill(0).map((_,j)=>`<div class="bk" style="transform:rotate(${(j-(nb-1)/2)*16}deg)"></div>`).join('');
                 handHtml=`<div class="opp-fan">${backs}<span class="opp-cnt ${hs?(near?'danger':''):'zero'}">${hs}</span></div>`;
             }
-            return `<div class="opp ${active?'active':''} ${elim?'elim':''} ${near?'near-win':''} ${p.connected?'':'off'}" data-id="${esc(p.id)}">
-      <div class="opp-av-wrap"><div class="opp-avatar">${avatarHtml(p)}</div><span class="tring"></span><span class="ring-sec"></span>${extra}</div>
+            const win=G.phase==='ROUND_END'&&p.id===G.roundWinnerId;
+            return `<div class="opp ${active?'active':''} ${elim?'elim':''} ${near?'near-win':''} ${win?'winner':''} ${p.connected?'':'off'}" data-id="${esc(p.id)}">
+      <div class="opp-av-wrap"><div class="opp-avatar">${avatarHtml(p)}</div><span class="tring"></span><span class="ring-sec"></span>${win?'<span class="crown">👑</span>':''}${extra}</div>
       <div class="opp-name">${esc(p.username)}${st}</div>
       ${handHtml}
       <div class="opp-score">${score} ball</div>
