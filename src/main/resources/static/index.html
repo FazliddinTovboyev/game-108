@@ -128,10 +128,15 @@
             background:radial-gradient(ellipse 52% 33% at 50% 48%,rgba(84,172,116,.27),rgba(36,96,64,.13) 50%,transparent 73%);}
         .deck-wrap{position:relative;cursor:pointer;flex-shrink:0;}
         .deck-wrap.disabled{pointer-events:none;opacity:.35;filter:grayscale(.5);}
-        .deck-shadow{position:absolute;width:62px;height:94px;border-radius:var(--r-card);
-            background:linear-gradient(135deg,#1a3a8a,#2040a0);top:-3px;left:-3px;
-            border:1px solid rgba(255,255,255,.08);}
-        .deck-shadow:nth-child(2){top:-1px;left:-1px;}
+        /* deka = qalin to'plam: pastki qatlamlar qolgan karta soniga qarab past-o'ngga chiqadi (--dthick) */
+        .deck-shadow{position:absolute;top:0;left:0;width:62px;height:94px;border-radius:var(--r-card);
+            background:linear-gradient(135deg,#17337e,#1d3c96);border:1px solid rgba(0,0,0,.3);
+            transition:transform .3s ease,filter .3s;}
+        .deck-shadow:nth-child(1){transform:translate(var(--dthick,5px),var(--dthick,5px));filter:brightness(.62);}
+        .deck-shadow:nth-child(2){transform:translate(calc(var(--dthick,5px)*.66),calc(var(--dthick,5px)*.66));filter:brightness(.76);}
+        .deck-shadow:nth-child(3){transform:translate(calc(var(--dthick,5px)*.33),calc(var(--dthick,5px)*.33));filter:brightness(.88);}
+        .deck-wrap.low .deck-shadow:nth-child(1){display:none;}
+        .deck-wrap.empty .deck-shadow{display:none;}
         .deck-face{position:relative;z-index:2;width:62px;height:94px;border-radius:var(--r-card);
             background:linear-gradient(145deg,#1e40a8,#2a5acc);
             border:1px solid rgba(255,255,255,.15);
@@ -1112,7 +1117,7 @@
                 <path d="M222 174 Q150 198 78 174" marker-end="url(#dirAh)"/>
             </svg>
             <div class="deck-wrap" onclick="doDraw()" title="Karta olish">
-                <div class="deck-shadow"></div><div class="deck-shadow"></div>
+                <div class="deck-shadow"></div><div class="deck-shadow"></div><div class="deck-shadow"></div>
                 <div class="deck-face"><div class="deck-pattern"></div></div>
                 <div class="deck-count" id="deckCount">36 ta</div>
             </div>
@@ -1935,6 +1940,10 @@
         document.getElementById('hPrac').style.display=G.practice?'':'none';
         document.getElementById('hDeck').textContent=G.deckSize;
         document.getElementById('deckCount').textContent=G.deckSize+' ta';
+        // deka qalinligi qolgan karta soniga mos (to'plam realroq ko'rinadi)
+        const dw=document.querySelector('.deck-wrap');
+        if(dw){const n=G.deckSize||0;dw.style.setProperty('--dthick',Math.max(0,Math.min(8,Math.round(n/5)))+'px');
+            dw.classList.toggle('empty',n<=0);dw.classList.toggle('low',n>0&&n<=3);}
         const myP=G.players.find(p=>p.id===G.playerId);
         document.getElementById('myScore').textContent=myP?.totalScore??G.scores[G.playerId]??0;
         tickTimer();
