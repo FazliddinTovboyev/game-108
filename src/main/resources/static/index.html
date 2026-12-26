@@ -423,6 +423,10 @@
         .lp-item .tag{margin-left:auto;font-size:.68rem;color:var(--c-muted);}
         .lp-item.off{opacity:.45;}
         .lp-item .x{background:none;border:none;color:var(--c-red2);cursor:pointer;font-size:1rem;margin-left:.3rem;}
+        /* kutish xonasi — bo'sh joy ko'rsatkichi */
+        .lp-item.seat{background:rgba(255,255,255,.012);border:1px dashed rgba(255,255,255,.1);}
+        .lp-item.seat .avatar{background:none;border:1.5px dashed rgba(255,255,255,.22);color:var(--c-muted);}
+        .lp-item.seat span{color:var(--c-muted);font-style:italic;font-size:.82rem;}
         .countdown{text-align:center;color:var(--c-gold);font-size:.85rem;margin:.8rem 0;}
         .btn-row{display:flex;gap:.5rem;margin-top:.8rem;}
         .btn-row .btn{margin:0;}
@@ -1732,7 +1736,9 @@
             <div class="avatar">${avatarHtml(p)}</div><span>${esc(p.username)}</span>
             <span class="tag">${p.id===t.ownerId?'👑 '+tr('egasi'):''}${p.isBot?tr('bot'):''}${p.id===G.playerId?` (${tr('siz')})`:''}${p.connected?'':' '+tr('uzilgan')}</span>
             ${isOwner&&p.isBot&&t.phase==='WAITING'?`<button class="x" title="Olib tashlash" data-bot="${esc(p.id)}">×</button>`:''}
-            </div>`).join('');
+            </div>`).join('')
+            +(t.phase==='WAITING'?Array.from({length:Math.max(0,t.maxPlayers-G.players.length)},()=>
+                `<div class="lp-item seat"><div class="avatar">+</div><span>${tr('Kutilmoqda…')}</span></div>`).join(''):'');
         const own=document.getElementById('wOwner');
         own.style.display=isOwner&&!t.quick&&t.phase==='WAITING'?'':'none';
         document.getElementById('btnAddBot').disabled=G.players.length>=t.maxPlayers;
