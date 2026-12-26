@@ -662,6 +662,7 @@ public class GameService {
         m.put("turnSeconds",     state.getSpeed().seconds);
         m.put("serverTime",      System.currentTimeMillis());
         m.put("practice",        state.isPractice());
+        m.put("paused",          state.isPaused());
         m.put("myHand",          buildHandData(forPlayer));
         m.put("players",         buildPlayersData(state, forPlayer.getId()));
         return m;
@@ -746,6 +747,99 @@ public class GameService {
 
     private void sendToPlayer(String playerId, GameMessage msg) {
         sessionManager.sendToPlayer(playerId, msg);
+    }
+
+    // ══════════════════════════════════════════
+    //  9b. PAUZA (hamma rozi bo'lsa to'xtaydi/davom etadi)
+    // ══════════════════════════════════════════
+    private static final long VOTE_MS = 30_000L;
+
+    public synchronized void requestPause(String gameId, String playerId) {
+        GameState s = getGame(gameId);
+        if (s.findPlayer(playerId) == null) throw new IllegalStateException("Stolda emassiz");
+        if (s.getPhase() != GameState.Phase.PLAYING) throw new IllegalStateException("Hozir pauza qilib bo'lmaydi");
+        if (s.isPaused()) throw new IllegalStateException("O'yin allaqachon pauzada");
+        if (s.getVoteKind() != null) throw new IllegalStateException("Ovoz berish davom etmoqda");
+        if (s.votingHumans().size() <= 1) { doPause(s, playerId); return; }
+        startVote(s, "PAUSE", playerId);
+    }
+
+    public synchronized void requestResume(String gameId, String playerId) {
+        GameState s = getGame(gameId);
+        if (s.findPlayer(playerId) == null) throw new IllegalStateException("Stolda emassiz");
+        if (!s.isPaused()) throw new IllegalStateException("O'yin pauzada emas");
+        if (s.getVoteKind() != null) throw new IllegalStateException("Ovoz berish davom etmoqda");
+        if (s.votingHumans().size() <= 1) { doResume(s); return; }
+        startVote(s, "RESUME", playerId);
+    }
+
+    public synchronized void vote(String gameId, String playerId, boolean yes) {
+        GameState s = getGame(gameId);
+        if (s.getVoteKind() == null) return;
+        Player p = s.findPlayer(playerId);
+        if (p == null || p.isBot()) return;
+        if (!yes) {                                 // kimdir rad etdi — ovoz bekor
+            broadcastVote(s, "VOTE_CANCELLED");
+            s.clearVote();
+            if (!s.isPaused()) armTimers(s);        // pauza ovozi edi — navbat taymerini tiklaymiz
+            return;
+        }
+        s.getVoteYes().add(playerId);
+        if (!maybeFinishVote(s)) broadcastVote(s, "VOTE_UPDATE");
+    }
+
+    private void startVote(GameState s, String kind, String by) {
+        s.setVoteKind(kind);
+        s.setVoteBy(by);
+        s.getVoteYes().clear();
+        s.getVoteYes().add(by);                     // tashabbuskor roziligi bor
+        s.bumpVersion();                            // joriy navbat taymerini to'xtatadi
+        long token = s.getVoteToken();              // timeout belgisi (versiyadan mustaqil)
+        s.setVoteDeadline(System.currentTimeMillis() + VOTE_MS);
+        broadcastVote(s, "VOTE_STARTED");
+        scheduler.schedule(() -> voteTimeout(s.getGameId(), token), VOTE_MS + 300);
+        maybeFinishVote(s);                         // yakka odam (botlar bilan) bo'lsa darhol
+    }
+
+    private boolean maybeFinishVote(GameState s) {
+        if (s.getVoteKind() == null || !s.voteComplete()) return false;
+        String kind = s.getVoteKind(), by = s.getVoteBy();
+        s.clearVote();
+        if ("PAUSE".equals(kind)) doPause(s, by); else doResume(s);
+        return true;
+    }
+
+    private synchronized void voteTimeout(String gameId, long token) {
+        GameState s = games.get(gameId);
+        if (s == null || s.getVoteKind() == null || s.getVoteToken() != token) return;
+        broadcastVote(s, "VOTE_CANCELLED");
+        s.clearVote();
+        if (!s.isPaused()) armTimers(s);
+    }
+
+    private void doPause(GameState s, String by) {
+        s.setPaused(true);
+        s.clearVote();
+        Player p = s.findPlayer(by);
+        broadcastGameState(s, "PAUSED", Map.of("byName", p != null ? p.getUsername() : ""));
+    }
+
+    private void doResume(GameState s) {
+        s.setPaused(false);
+        s.clearVote();
+        broadcastGameState(s, "RESUMED", Map.of());
+    }
+
+    private void broadcastVote(GameState s, String type) {
+        Player by = s.getVoteBy() == null ? null : s.findPlayer(s.getVoteBy());
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("kind",     s.getVoteKind());
+        m.put("by",       s.getVoteBy());
+        m.put("byName",   by != null ? by.getUsername() : "");
+        m.put("yes",      new java.util.ArrayList<>(s.getVoteYes()));
+        m.put("need",     s.votingHumans().stream().map(Player::getId).toList());
+        m.put("deadline", s.getVoteDeadline());
+        broadcast(s, GameMessage.of(type, s.getGameId(), m));
     }
 
     // ══════════════════════════════════════════
@@ -1080,6 +1174,8 @@ public class GameService {
         Player p = s.findPlayer(playerId);
         if (p == null) return;
         p.setConnected(false);
+        // ovoz berish paytida kerakli odam uzilsa — qolganlar bo'yicha qayta tekshiramiz
+        if (s.getVoteKind() != null && !maybeFinishVote(s)) broadcastVote(s, "VOTE_UPDATE");
         if (s.getPhase() == GameState.Phase.WAITING || s.getPhase() == GameState.Phase.GAME_END) {
             // Kutish xonasida — 10 s ichida qaytmasa joy bo'shatiladi (sahifa yangilanishi uchun)
             broadcastLobby(s);
@@ -1138,6 +1234,10 @@ public class GameService {
 
     /** O'yinchi o'zi biror harakat qildi — "kompyuter o'ynayapti" rejimidan chiqadi */
     private void humanActed(GameState state, String playerId) {
+        if (state.isPaused())
+            throw new IllegalStateException("O'yin pauzada — avval davom ettiring");
+        if (state.getVoteKind() != null)
+            throw new IllegalStateException("Ovoz berish davom etmoqda — biroz kuting");
         state.setSkipRun(0);   // odam harakat qildi — patt hisoblagichi nolga
         Player p = state.findPlayer(playerId);
         if (p != null && !p.isBot()) { p.setMissedTurns(0); p.setConnected(true); }
@@ -1167,7 +1267,7 @@ public class GameService {
      */
     private void armTimers(GameState state) {
         long v = state.bumpVersion();
-        if (state.getPhase() != GameState.Phase.PLAYING || state.getPlayers().isEmpty()) {
+        if (state.getPhase() != GameState.Phase.PLAYING || state.getPlayers().isEmpty() || state.isFrozen()) {
             state.setTurnDeadline(0);
             return;
         }

@@ -75,6 +75,35 @@ public class GameState {
     private long    quickStartAt  = 0;       // tez o'yin bot bilan to'ldirilib boshlanish vaqti
     private boolean resultSaved   = false;
 
+    // ══ pauza (hamma rozi bo'lsa) ══
+    /** O'yin pauzada — taymer to'xtaydi, karta o'ynab bo'lmaydi */
+    private boolean paused = false;
+    /** Joriy ovoz berish turi: "PAUSE" | "RESUME" | null */
+    private String  voteKind = null;
+    /** Ovozni boshlagan o'yinchi */
+    private String  voteBy = null;
+    /** Rozilik bergan o'yinchilar id'si */
+    private final java.util.Set<String> voteYes = new java.util.LinkedHashSet<>();
+    /** Ovoz berish tugash vaqti (timeout) */
+    private long    voteDeadline = 0;
+    /** Ovoz belgisi — eskirgan timeout'ni bekor qilish uchun (versiyadan mustaqil) */
+    private long    voteToken = 0;
+
+    public void clearVote() {
+        voteKind = null; voteBy = null; voteYes.clear(); voteDeadline = 0; voteToken++;
+    }
+    /** O'yin to'xtatilganmi (pauza yoki ovoz berish davom etmoqda) */
+    public boolean isFrozen() { return paused || voteKind != null; }
+    /** Ovoz bera oladigan odamlar (ulangan, bot emas) */
+    public List<Player> votingHumans() {
+        return players.stream().filter(p -> !p.isBot() && p.isConnected()).toList();
+    }
+    /** Barcha ovoz beruvchilar rozi bo'ldimi */
+    public boolean voteComplete() {
+        for (Player p : votingHumans()) if (!voteYes.contains(p.getId())) return false;
+        return true;
+    }
+
     public long bumpVersion() {
         lastActivity = System.currentTimeMillis();
         return ++version;
