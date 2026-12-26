@@ -236,6 +236,11 @@
         .sc-val{font-family:'Unbounded',sans-serif;font-size:.72rem;color:var(--c-gold);}
         .sc-val.neg{color:#4fc3f7;}
         .sc-row.me .sc-name{color:var(--c-text);}
+        .sc-row.me{background:rgba(232,184,75,.06);border-radius:5px;margin:0 -.3rem;padding-left:.3rem;padding-right:.3rem;}
+        .sc-row.lead .sc-name{color:var(--c-gold);font-weight:700;}
+        .sc-row.out{opacity:.4;}
+        .sc-row.out .sc-val{color:var(--c-muted);}
+        .sc-val.danger{color:#ff6b6b;}
 
         /* ══ SUIT MODAL — shaffof, pastda ══ */
         .overlay{position:fixed;inset:0;background:transparent;backdrop-filter:none;
@@ -2515,11 +2520,18 @@
     }
     function renderScoreboard(){
         const el=document.getElementById('scList');
-        el.innerHTML=G.players.map(p=>{
-            const sc=p.totalScore??G.scores[p.id]??0;
-            return `<div class="sc-row ${p.id===G.playerId?'me':''}">
-      <span class="sc-name">${p.id===G.playerId?'★ ':''}${esc(p.username)}${p.isBot?' 🤖':''}</span>
-      <span class="sc-val ${sc<0?'neg':''}">${sc}</span>
+        const rows=G.players.map(p=>({p,sc:p.totalScore??G.scores[p.id]??0}));
+        const act=rows.filter(r=>!r.p.eliminated).map(r=>r.sc);
+        const min=act.length?Math.min(...act):0, max=act.length?Math.max(...act):0;
+        const uniqueLeader=act.filter(s=>s===min).length===1&&max>min; // faqat farq bo'lsa
+        // 108'ga qancha yaqin bo'lsa pastroqda emas — eng kam ball (yetakchi) tepada; chiqqanlar oxirida
+        rows.sort((a,b)=>((a.p.eliminated?1:0)-(b.p.eliminated?1:0))||(a.sc-b.sc));
+        el.innerHTML=rows.map(({p,sc})=>{
+            const isMe=p.id===G.playerId, out=p.eliminated;
+            const lead=uniqueLeader&&!out&&sc===min, danger=!out&&sc>=90;
+            return `<div class="sc-row ${isMe?'me':''} ${lead?'lead':''} ${out?'out':''}">
+      <span class="sc-name">${lead?'👑 ':isMe?'★ ':''}${esc(p.username)}${p.isBot?' 🤖':''}</span>
+      <span class="sc-val ${sc<0?'neg':''} ${danger?'danger':''}">${out?'✖':sc}</span>
     </div>`;
         }).join('');
     }
