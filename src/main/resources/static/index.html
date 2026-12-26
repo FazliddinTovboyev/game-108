@@ -592,6 +592,23 @@
             transform:translate(-50%,-50%);pointer-events:none;z-index:0;overflow:visible;}
         .dir-arcs path{fill:none;stroke:rgba(255,255,255,.13);stroke-width:3;stroke-linecap:round;}
         .center>.deck-wrap,.center>.top-wrap{z-index:1;}
+        /* maxsus karta o'ynalganda stol o'rtasida qisqa effekt banneri */
+        .act-flash{position:absolute;left:50%;top:calc(50% - 58px);z-index:6;pointer-events:none;opacity:0;
+            display:flex;align-items:center;gap:.35em;padding:.4em .95em;border-radius:999px;
+            font-family:'Unbounded',sans-serif;font-weight:700;font-size:.9rem;color:#fff;white-space:nowrap;
+            transform:translate(-50%,-50%) scale(.6);background:#8a8a99;border:1.5px solid rgba(255,255,255,.3);
+            box-shadow:0 8px 28px rgba(0,0,0,.5);}
+        .act-flash .af-ic{font-size:1.2em;}
+        .act-flash.pen{background:linear-gradient(135deg,#e53935,#b71c1c);}
+        .act-flash.skip{background:linear-gradient(135deg,#1e88e5,#1565c0);}
+        .act-flash.again{background:linear-gradient(135deg,#43a047,#2e7d32);}
+        .act-flash.queen{background:linear-gradient(135deg,#9c27b0,#6a1b9a);}
+        .act-flash.on{animation:actFlash 1.15s cubic-bezier(.2,.9,.3,1) forwards;}
+        @keyframes actFlash{0%{opacity:0;transform:translate(-50%,-50%) scale(.6);}
+            14%{opacity:1;transform:translate(-50%,-50%) scale(1.14);}
+            27%{transform:translate(-50%,-50%) scale(1);}
+            74%{opacity:1;transform:translate(-50%,-50%) scale(1);}
+            100%{opacity:0;transform:translate(-50%,-86%) scale(.9);}}
         /* qo'l — yelpig'ich */
         .hand{flex-wrap:nowrap;gap:0;padding:.9rem .4rem .9rem;min-height:calc(var(--cw)*1.45 + 26px);
             align-items:flex-end;overflow:visible;}
@@ -1141,6 +1158,7 @@
                 <path d="M78 26 Q150 2 222 26" marker-end="url(#dirAh)"/>
                 <path d="M222 174 Q150 198 78 174" marker-end="url(#dirAh)"/>
             </svg>
+            <div class="act-flash" id="actFlash" aria-hidden="true"></div>
             <div class="deck-wrap" onclick="doDraw()" title="Karta olish">
                 <div class="deck-shadow"></div><div class="deck-shadow"></div><div class="deck-shadow"></div>
                 <div class="deck-face"><div class="deck-pattern"></div></div>
@@ -1712,7 +1730,7 @@
             G.canPass=true;renderPassBtn();
             toast('Karta oldingiz. Yuring yoki "Pas" bosing.');
         }
-        if(reason==='played'){logMove(d.playerId,logCard(d.cardSuit,d.cardRank));sfx('play');if(d.playerId===G.playerId)haptic('light');}
+        if(reason==='played'){logMove(d.playerId,logCard(d.cardSuit,d.cardRank));sfx('play');if(d.playerId===G.playerId)haptic('light');actionFlash(d.cardSuit,d.cardRank);}
         if(reason==='drawn'){ logMove(d.playerId,'<span class="ml-fx draw">karta oldi</span>');sfx('draw');}
         if(reason==='penalty'){
             logMove(d.playerId,`<span class="ml-fx">+${d.count} jarima oldi</span>`);
@@ -1997,6 +2015,17 @@
     function reqResume(){ if(G.paused&&!G.vote) send({type:'RESUME_REQUEST'}); }
     function voteYes(){ send({type:'VOTE_YES'}); }
     function voteNo(){ send({type:'VOTE_NO'}); }
+    // maxsus karta o'ynalganda stol o'rtasida qisqa yozuv (nima bo'lgani darhol tushunarli)
+    const ACT_LBL={pen:'JARIMA',skip:'O\u2019TKAZILDI',again:'YANA YURISH',queen:'DAMA'};
+    function actionFlash(suit,rank){
+        const fx=cardFx(suit,rank);if(!fx)return;
+        const lbl=ACT_LBL[fx[1]];if(!lbl)return;
+        const el=document.getElementById('actFlash');if(!el)return;
+        el.className='act-flash '+fx[1];
+        el.innerHTML=`<span class="af-ic">${fx[0]}</span><span>${lbl}</span>`;
+        el.classList.remove('on');void el.offsetWidth;el.classList.add('on');
+        clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),1200);
+    }
     function renderPauseUI(){
         const ov=document.getElementById('pauseOverlay'),pb=document.getElementById('pauseBtn');
         if(pb) pb.style.display=(G.phase==='PLAYING'&&!G.paused&&!G.vote&&!meElim())?'':'none';
