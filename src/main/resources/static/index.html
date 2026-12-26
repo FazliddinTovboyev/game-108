@@ -613,6 +613,14 @@
             font-family:'Unbounded',sans-serif;font-size:.56rem;font-weight:700;color:#fff;
             background:var(--c-red);border-radius:9px;padding:1px 4px;box-shadow:0 1px 4px rgba(0,0,0,.4);}
         .opp-cnt.zero{background:var(--c-green);}
+        /* raqibda 1 karta qoldi — yutishiga oz qoldi, ogohlantirish */
+        .opp-cnt.danger{background:linear-gradient(135deg,#ff5a5a,#ffb22e);color:#2a1800;
+            animation:cntDanger .7s ease-in-out infinite alternate;}
+        @keyframes cntDanger{from{box-shadow:0 1px 4px rgba(0,0,0,.4);transform:scale(1);}
+            to{box-shadow:0 0 9px 2px rgba(255,178,46,.95);transform:scale(1.2);}}
+        .opp.near-win .opp-av-wrap .opp-avatar{animation:nearWin 1s ease-in-out infinite alternate;}
+        @keyframes nearWin{from{box-shadow:0 0 0 2px rgba(255,178,46,.7),0 0 6px rgba(255,178,46,.3);}
+            to{box-shadow:0 0 0 2px #ffcf6e,0 0 13px rgba(255,178,46,.7);}}
 
         #s-game .g-table{align-self:stretch;width:100%;}
         /* ══ NAVBAT VAQTI — avatar atrofidagi halqa (asta-sekin kamayadi) ══ */
@@ -2158,7 +2166,7 @@
             const active=!reveal&&!elim&&G.currentPlayerId===p.id;
             const score=p.totalScore??G.scores[p.id]??0;
             const st=p.isBot?'':(!p.connected?' 📴':(p.auto?' 🤖':''));
-            let handHtml,extra='';
+            let handHtml,extra='',near=false;
             if(reveal){
                 // raund tugadi — raqib kartalari ochiladi, avatarda shu raunddagi bali, g'olibda toj
                 const h=G.lastHands[p.id],rp=(G.lastRoundScores||{})[p.id];
@@ -2170,16 +2178,19 @@
                 handHtml=`<div class="opp-empty elim">👀 ${p.place?p.place+'-o\'rin':'chiqdi'}</div>`;
             }else{
                 const hs=p.handSize??0,nb=Math.min(hs,3);
+                near=hs===1;
+                if(near&&G._hs&&G._hs[p.id]>1)toast(`\u26A0 ${p.username} \u2014 1 karta qoldi!`,'penalty');
                 const backs=Array(nb).fill(0).map((_,j)=>`<div class="bk" style="transform:rotate(${(j-(nb-1)/2)*16}deg)"></div>`).join('');
-                handHtml=`<div class="opp-fan">${backs}<span class="opp-cnt ${hs?'':'zero'}">${hs}</span></div>`;
+                handHtml=`<div class="opp-fan">${backs}<span class="opp-cnt ${hs?(near?'danger':''):'zero'}">${hs}</span></div>`;
             }
-            return `<div class="opp ${active?'active':''} ${elim?'elim':''} ${p.connected?'':'off'}" data-id="${esc(p.id)}">
+            return `<div class="opp ${active?'active':''} ${elim?'elim':''} ${near?'near-win':''} ${p.connected?'':'off'}" data-id="${esc(p.id)}">
       <div class="opp-av-wrap"><div class="opp-avatar">${avatarHtml(p)}</div><span class="tring"></span>${extra}</div>
       <div class="opp-name">${esc(p.username)}${st}</div>
       ${handHtml}
       <div class="opp-score">${score} ball</div>
     </div>`;
         }).join('');
+        G._hs=G._hs||{};G.players.forEach(p=>{if(!p.eliminated&&p.handSize!=null)G._hs[p.id]=p.handSize;});
     }
     function renderPenalty(){
         const tag=document.getElementById('penaltyTag');
