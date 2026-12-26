@@ -442,6 +442,19 @@
         .delta-float.bad{color:#ff6b6b;}
         .delta-float.good{color:#5fcf7a;}
         .delta-float.zero{color:#c9c4b4;}
+        /* jarima sizga tushganda markaziy ogohlantirish */
+        .turn-alert{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(.6);z-index:65;
+            pointer-events:none;opacity:0;padding:.55em 1.1em;border-radius:14px;font-family:'Unbounded',sans-serif;
+            font-weight:800;font-size:1.05rem;color:#fff;text-align:center;white-space:nowrap;
+            background:linear-gradient(135deg,#e53935,#b71c1c);box-shadow:0 12px 36px rgba(0,0,0,.55);
+            border:2px solid rgba(255,255,255,.3);}
+        .turn-alert span{display:block;font-size:.74rem;font-weight:600;opacity:.92;margin-top:2px;}
+        .turn-alert.on{animation:turnAlert 1.7s cubic-bezier(.2,.9,.3,1) forwards;}
+        @keyframes turnAlert{0%{opacity:0;transform:translate(-50%,-50%) scale(.6);}
+            12%{opacity:1;transform:translate(-50%,-50%) scale(1.12);}
+            22%{transform:translate(-50%,-50%) scale(1);}
+            80%{opacity:1;transform:translate(-50%,-50%) scale(1);}
+            100%{opacity:0;transform:translate(-50%,-62%) scale(.95);}}
         /* maxsus kartalar qo'llanmasi (tez qarash) */
         .lg-box{max-width:350px;width:90%;text-align:left;}
         .lg-list{display:flex;flex-direction:column;margin-top:.3rem;}
@@ -1342,6 +1355,9 @@
     </div>
 </div>
 
+<!-- jarima sizga tushganda markaziy ogohlantirish -->
+<div class="turn-alert" id="turnAlert" aria-hidden="true"></div>
+
 <!-- PAROL -->
 <div class="center-modal" id="pwModal">
     <div class="modal">
@@ -1822,7 +1838,9 @@
             if(oe){oe.classList.add('just-played');setTimeout(()=>oe.classList.remove('just-played'),650);}
         }
         // navbat menga kelganida yengil ovoz+tebranish (qaramayotganда ham sezish uchun)
-        if(becameMyTurn&&G.phase==='PLAYING'&&!meElim()){sfx('turn');haptic('light');}
+        if(becameMyTurn&&G.phase==='PLAYING'&&!meElim()){sfx('turn');haptic('light');
+            if(G.penaltyActive&&G.penaltyCount>0){showTurnAlert(`⚡ +${G.penaltyCount} karta!<span>javob bering yoki oling</span>`);haptic('warning');}
+        }
         if(reason==='drawn'&&d.playerId===G.playerId&&d.canPass){
             G.canPass=true;renderPassBtn();
             toast('Karta oldingiz. Yuring yoki "Pas" bosing.');
@@ -2127,6 +2145,12 @@
         el.innerHTML=`<span class="af-ic">${fx[0]}</span><span>${lbl}</span>`;
         el.classList.remove('on');void el.offsetWidth;el.classList.add('on');
         clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),1200);
+    }
+    // jarima sizga tushganda markaziy ogohlantirish (navbat kelganda)
+    function showTurnAlert(html){
+        const el=document.getElementById('turnAlert');if(!el)return;
+        el.innerHTML=html;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');
+        clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),1800);
     }
     // 108 ga progress chizig'i (bal 108 ga yetsa o'yinchi chiqadi)
     function scoreBarHtml(score){
