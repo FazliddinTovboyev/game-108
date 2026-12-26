@@ -404,19 +404,32 @@
         .g-leave{background:none;border:1px solid var(--c-border);color:var(--c-muted);border-radius:6px;
             font-size:.7rem;padding:.25rem .55rem;cursor:pointer;}
         /* tez reaksiya — emoji tanlash paneli va suzuvchi emoji */
-        .react-bar{position:fixed;top:46px;right:8px;z-index:60;display:none;gap:.1rem;padding:.35rem .4rem;
+        .react-bar{position:fixed;top:46px;right:8px;z-index:60;display:none;padding:.4rem;width:236px;
             background:var(--c-card);border:1px solid var(--c-border);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);}
-        .react-bar.open{display:flex;animation:rbIn .16s ease;}
+        .react-bar.open{display:block;animation:rbIn .16s ease;}
         @keyframes rbIn{from{opacity:0;transform:translateY(-6px) scale(.95);}to{opacity:1;transform:none;}}
-        .react-bar button{background:none;border:none;font-size:1.35rem;line-height:1;padding:.18rem .22rem;
-            border-radius:9px;cursor:pointer;transition:transform .12s,background .12s;}
-        .react-bar button:hover,.react-bar button:active{transform:scale(1.3);background:rgba(255,255,255,.08);}
+        .rb-tabs{display:flex;gap:.3rem;margin-bottom:.4rem;}
+        .rb-tab{flex:1;background:rgba(255,255,255,.05);border:1px solid var(--c-border);color:var(--c-muted);
+            font-size:.72rem;font-weight:600;padding:.3rem;border-radius:8px;cursor:pointer;}
+        .rb-tab.active{background:var(--c-gold);color:#1a1205;border-color:var(--c-gold);}
+        .rb-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.1rem;}
+        .rb-grid button{background:none;border:none;line-height:1;padding:.28rem;border-radius:9px;cursor:pointer;
+            transition:transform .12s,background .12s;}
+        .rb-grid.sticker button{font-size:1.9rem;}
+        .rb-grid.react button{font-size:1.5rem;}
+        .rb-grid button:hover,.rb-grid button:active{transform:scale(1.25);background:rgba(255,255,255,.08);}
         .reaction-float{position:fixed;z-index:70;font-size:1.9rem;pointer-events:none;
             filter:drop-shadow(0 3px 6px rgba(0,0,0,.5));animation:reactFloat 1.6s ease-out forwards;}
         @keyframes reactFloat{0%{opacity:0;transform:translate(-50%,0) scale(.4);}
             18%{opacity:1;transform:translate(-50%,-14px) scale(1.2);}
             35%{transform:translate(-50%,-26px) scale(1);}
             100%{opacity:0;transform:translate(-50%,-92px) scale(.9);}}
+        .reaction-float.big{font-size:3.4rem;animation:stickerFloat 1.95s cubic-bezier(.2,.9,.3,1) forwards;}
+        @keyframes stickerFloat{0%{opacity:0;transform:translate(-50%,12px) scale(.3) rotate(-12deg);}
+            15%{opacity:1;transform:translate(-50%,-12px) scale(1.25) rotate(7deg);}
+            30%{transform:translate(-50%,-20px) scale(1) rotate(0);}
+            70%{opacity:1;transform:translate(-50%,-34px) scale(1);}
+            100%{opacity:0;transform:translate(-50%,-120px) scale(.95);}}
         .turn-timer{height:3px;background:rgba(255,255,255,.06);flex-shrink:0;}
         .turn-timer div{height:100%;width:0;background:var(--c-gold);transition:width .25s linear;}
         .turn-timer.low div{background:var(--c-red);}
@@ -2058,13 +2071,27 @@
         const col=pct>=85?'#e53935':pct>=62?'#fb8c00':'#43a047';
         return `<div class="score-bar${score>=90?' danger':''}" title="${score} / 108 — 108 ga yetsa chiqadi"><i style="width:${pct}%;background:${col}"></i></div>`;
     }
-    // ── tez reaksiya (emoji) ──
-    const REACT_EMOJIS=['\u{1F44D}','\u{1F602}','\u{1F62E}','\u{1F525}','\u{1F44F}','\u{1F622}','\u{1F914}','\u{1F389}'];
+    // ── stikerlar va tez reaksiyalar ──
+    const QUICK_EMOJIS=['👍','😂','😮','🔥','👏','😢','🤔','🎉'];
+    const STICKERS=['🥳','😎','🤯','💪','😭','🤣','👑','🙈','😴','🫡','🤝','🧊'];
+    const STICKER_SET=new Set(STICKERS);
+    let rbTabCur='sticker';
     function buildReactBar(){
         const b=document.getElementById('reactBar');if(!b||b.dataset.built)return;
-        b.innerHTML=REACT_EMOJIS.map(e=>`<button type="button" onclick="sendReact('${e}')">${e}</button>`).join('');
-        b.dataset.built='1';
+        b.innerHTML=`<div class="rb-tabs">
+            <button type="button" class="rb-tab" data-t="sticker" onclick="rbTab('sticker',event)">Stiker</button>
+            <button type="button" class="rb-tab" data-t="react" onclick="rbTab('react',event)">Tez</button>
+          </div><div class="rb-grid" id="rbGrid"></div>`;
+        b.dataset.built='1';renderRbGrid();
     }
+    function renderRbGrid(){
+        const g=document.getElementById('rbGrid');if(!g)return;
+        const list=rbTabCur==='sticker'?STICKERS:QUICK_EMOJIS;
+        g.className='rb-grid '+rbTabCur;
+        g.innerHTML=list.map(e=>`<button type="button" onclick="sendReact('${e}')">${e}</button>`).join('');
+        document.querySelectorAll('#reactBar .rb-tab').forEach(t=>t.classList.toggle('active',t.dataset.t===rbTabCur));
+    }
+    function rbTab(t,ev){ if(ev)ev.stopPropagation(); rbTabCur=t; renderRbGrid(); }
     function toggleReactBar(ev){ if(ev)ev.stopPropagation(); buildReactBar();
         document.getElementById('reactBar').classList.toggle('open'); }
     function sendReact(e){ send({type:'REACT',emoji:e}); document.getElementById('reactBar').classList.remove('open'); }
@@ -2074,9 +2101,10 @@
               :document.querySelector(`.opp[data-id="${pid}"] .opp-avatar`)||document.querySelector(`.opp[data-id="${pid}"]`);
         if(!el)return;
         const r=el.getBoundingClientRect();
-        const f=document.createElement('div');f.className='reaction-float';f.textContent=emoji;
+        const big=STICKER_SET.has(emoji);
+        const f=document.createElement('div');f.className='reaction-float'+(big?' big':'');f.textContent=emoji;
         f.style.left=(r.left+r.width/2)+'px';f.style.top=(r.top-6)+'px';
-        document.body.appendChild(f);setTimeout(()=>f.remove(),1700);
+        document.body.appendChild(f);setTimeout(()=>f.remove(),big?2000:1700);
         try{haptic('light');}catch(_){}
     }
     document.addEventListener('click',e=>{const b=document.getElementById('reactBar');

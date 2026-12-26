@@ -751,19 +751,30 @@ public class GameService {
 
     // ── Tez reaksiya (emoji) — o'yin holatiga ta'sir qilmaydi ──
     private final java.util.Map<String,Long> reaksiyaVaqt = new java.util.HashMap<>();
-    private static final java.util.Set<String> EMOJILAR =
-            java.util.Set.of("\uD83D\uDC4D","\uD83D\uDE02","\uD83D\uDE2E","\uD83D\uDD25",
-                    "\uD83D\uDC4F","\uD83D\uDE22","\uD83E\uDD14","\uD83C\uDF89");
 
-    /** Hammaga qisqa emoji ko'rsatadi; o'yin qoidalariga tegmaydi. */
-    public synchronized void react(String gameId, String playerId, String emoji) {
-        GameState s = getGame(gameId);
-        Player p = s.findPlayer(playerId);
-        if (p == null || emoji == null || !EMOJILAR.contains(emoji)) return;
+    /** Faqat qisqa emoji (1–3 belgi); matn yoki HTML emas. Klient ro'yxatni o'zi tanlaydi. */
+    private static boolean emojiOk(String e){
+        if (e == null) return false;
+        int len = e.length();
+        if (len < 1 || len > 12) return false;
+        if (e.codePointCount(0, len) > 3) return false;
+        for (int i = 0; i < len; i++){ char c = e.charAt(i); if (c=='<'||c=='>'||c=='&'||c<' ') return false; }
+        return true;
+    }
+    /** true — juda tez-tez (spam); aks holda vaqtni yangilaydi. */
+    private boolean reaksiyaTezmi(String playerId){
         long now = System.currentTimeMillis();
         Long oxirgi = reaksiyaVaqt.get(playerId);
-        if (oxirgi != null && now - oxirgi < 1200) return;   // spamga qarshi
+        if (oxirgi != null && now - oxirgi < 1000) return true;
         reaksiyaVaqt.put(playerId, now);
+        return false;
+    }
+
+    /** Hammaga qisqa emoji/stiker ko'rsatadi; o'yin qoidalariga tegmaydi. */
+    public synchronized void react(String gameId, String playerId, String emoji) {
+        GameState s = getGame(gameId);
+        if (s.findPlayer(playerId) == null || !emojiOk(emoji)) return;
+        if (reaksiyaTezmi(playerId)) return;
         java.util.Map<String,Object> d = new java.util.HashMap<>();
         d.put("playerId", playerId);
         d.put("emoji", emoji);
