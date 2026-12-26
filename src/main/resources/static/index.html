@@ -2377,7 +2377,7 @@
         el.innerHTML=d.top.length?d.top.map(r=>lbRow(r,val)).join('')
             :`<div class="lp-empty">${bosh} — birinchi bo'ling!</div>`;
         if(d.me&&d.me.place>d.top.length)me.innerHTML=lbRow(d.me,val);
-        else if(!d.me)me.innerHTML=`<div class="muted">Siz hali bu ro'yxatda yo'qsiz — o'yinni oxirigacha o'ynang!</div>`;
+        else if(!d.me){const q=period==='RATING'?'onlayn o\'yin (2+ odam) o\'ynang':period==='COINS'?'tanga to\'plang':'o\'yin o\'ynang';me.innerHTML=`<div class="muted">Siz hali bu ro'yxatda yo'qsiz — ${q}!</div>`;}
         else me.innerHTML='';
     }
     function lbRow(r,val){

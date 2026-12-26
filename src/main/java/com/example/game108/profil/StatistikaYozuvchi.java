@@ -107,8 +107,8 @@ public class StatistikaYozuvchi implements GameEndListener {
                 double kutilgan = 1.0 / (1.0 + Math.pow(10, (reytingR - reytingQ) / 400.0));
                 int dQ = (int) Math.round(K * (0.0 - kutilgan) / (n - 1));   // tashlab ketgan yutqazdi (manfiy)
                 jamiDelta += dQ;
-                if (dQ != 0)   // raqib shuncha oladi (nol-yig'indi)
-                    jdbc.update("UPDATE user_stats SET rating = GREATEST(100, rating + ?) WHERE user_id = ?", -dQ, rid);
+                if (dQ != 0)   // raqib shuncha oladi (nol-yig'indi); bu ham onlayn o'yin — leaderboard'ga tushsin
+                    jdbc.update("UPDATE user_stats SET rating = GREATEST(100, rating + ?), online_games = GREATEST(online_games, 1) WHERE user_id = ?", -dQ, rid);
             }
             jdbc.update("""
                     UPDATE user_stats SET
