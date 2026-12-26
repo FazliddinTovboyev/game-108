@@ -315,9 +315,16 @@
         /* ══ RESPONSIVE ══ */
         @media(max-width:600px){
             .scoreboard{display:none;}
-            .opp-avatar{width:32px;height:32px;font-size:.85rem;}
-            .g-header{padding:.4rem .8rem;}
-            .g-logo{font-size:.8rem;}
+            .opp-avatar{width:36px;height:36px;font-size:.92rem;}
+            /* header tor ekranga sig'sin: oraliqlar kichik, ulanish matni yashirin (LED qoladi), Chiqish kesilmasin */
+            .g-header{padding:.4rem .6rem;gap:.4rem;}
+            .g-logo{font-size:.8rem;flex-shrink:0;}
+            .g-chips{gap:.55rem;}
+            .g-chip .lbl{font-size:.5rem;}
+            .g-chip .val{font-size:.74rem;}
+            .g-header .ws-badge span{display:none;}
+            .g-header .ws-badge{gap:0;}
+            .g-leave{padding:.25rem .5rem;flex-shrink:0;}
         }
         @media(min-width:601px){
             .hand-card:hover{transform:translateY(-14px) scale(1.04);box-shadow:var(--shadow-hover);}
