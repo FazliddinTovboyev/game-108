@@ -426,6 +426,10 @@
         .t-item .t-code{font-family:'Unbounded',sans-serif;font-size:.75rem;color:var(--c-gold);}
         .t-item .t-meta{font-size:.72rem;color:var(--c-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
         .t-item .btn{width:auto;padding:.45rem .8rem;margin:0;font-size:.62rem;}
+        /* stol to'lganini bir qarashda ko'rsatuvchi o'rindiq nuqtalari */
+        .t-seats{display:flex;gap:3px;margin-top:.25rem;}
+        .t-seats i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.16);transition:background .2s;}
+        .t-seats i.on{background:var(--c-gold);}
         .section-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem;}
         .section-title h2{margin:0;}
         .code-big{font-family:'Unbounded',sans-serif;font-size:1.8rem;font-weight:900;letter-spacing:.15em;
@@ -1719,7 +1723,8 @@
         const el=document.getElementById('tableList');
         el.innerHTML=list.length?list.map(t=>`<div class="t-item">
             <div class="t-info"><span class="t-code">${esc(t.gameId)}${t.quick?' ⚡':''}</span>
-            <span class="t-meta">${esc(t.owner)} · ${t.players}/${t.maxPlayers} · ${esc(SPEED_LBL[t.speed]||t.speed)}</span></div>
+            <span class="t-meta">${esc(t.owner)} · ${t.players}/${t.maxPlayers} · ${esc(SPEED_LBL[t.speed]||t.speed)}</span>
+            <span class="t-seats">${Array.from({length:t.maxPlayers},(_,i)=>`<i class="${i<t.players?'on':''}"></i>`).join('')}</span></div>
             <button class="btn btn-gold" data-code="${esc(t.gameId)}">Kirish</button></div>`).join('')
             :'<div class="lp-empty">Hozircha ochiq stol yo\'q — o\'zingiz yarating yoki «Tez o\'yin»ni bosing</div>';
     }
