@@ -402,6 +402,9 @@
         .user-bar{display:flex;align-items:center;justify-content:space-between;width:100%;
             background:var(--c-surface);border:1px solid var(--c-border);border-radius:12px;padding:.55rem .8rem;}
         .user-bar .who{display:flex;align-items:center;gap:.55rem;font-weight:500;}
+        .user-bar .who-txt{display:flex;flex-direction:column;line-height:1.15;min-width:0;}
+        .user-bar .who-txt .greet{font-size:.6rem;color:var(--c-muted);font-weight:400;}
+        .user-bar .who-txt #meName{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
         .avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#2a2230,#1a1620);
             border:1.5px solid var(--c-border);display:flex;align-items:center;justify-content:center;
             font-size:.8rem;overflow:hidden;flex-shrink:0;}
@@ -1042,7 +1045,7 @@
     <div class="col">
         <div class="logo small"><div class="logo-title">GAME 108</div></div>
         <div class="user-bar">
-            <div class="who"><div class="avatar" id="meAvatar">🃏</div><span id="meName">—</span></div>
+            <div class="who"><div class="avatar" id="meAvatar">🃏</div><div class="who-txt"><span class="greet" id="meGreet"></span><span id="meName">—</span></div></div>
             <div class="ub-right">
                 <button class="coin-chip" onclick="goTab('profile')" title="Virtual tangalar — faqat o'yin ichida, pulga almashtirilmaydi">🪙 <b id="meCoins">—</b></button>
                 <button class="gift-btn" id="giftBtn" onclick="openGift()" title="Kunlik sovg'a">🎁</button>
@@ -1485,6 +1488,11 @@
     function now(){return Date.now()+G.clockOffset;}
     function syncClock(d){if(d&&d.serverTime)G.clockOffset=d.serverTime-Date.now();}
     function nameOf(id){const p=G.players.find(x=>x.id===id);return p?p.username:(id===G.playerId?'Siz':id);}
+    function setGreeting(){
+        const el=document.getElementById('meGreet');if(!el)return;
+        const h=new Date().getHours();
+        el.textContent=h<6?'Xayrli tun 🌙':h<11?'Xayrli tong ☀️':h<17?'Xayrli kun 👋':h<22?'Xayrli kech 🌆':'Xayrli tun 🌙';
+    }
     function avatarColor(seed){
         const s=(seed||'?')+'';let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;
         return `hsl(${h%360} 52% 44%)`;
@@ -1680,6 +1688,7 @@
     function onAuthOk(d){
         G.me=d;G.playerId=d.id;
         document.getElementById('meName').textContent=d.name;
+        setGreeting();
         document.getElementById('meAvatar').innerHTML=avatarHtml({username:d.name,photoUrl:d.photoUrl});
         if(G.pendingJoin){
             const j=G.pendingJoin;G.pendingJoin=null;
