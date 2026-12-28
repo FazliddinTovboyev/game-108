@@ -816,6 +816,8 @@
         .coin-chip{display:flex;align-items:center;gap:.3rem;background:rgba(232,184,75,.1);border:1px solid rgba(232,184,75,.35);
             color:var(--c-gold);border-radius:20px;padding:.25rem .65rem;font-size:.78rem;cursor:pointer;font-family:'DM Sans',sans-serif;}
         .coin-chip b{font-family:'Unbounded',sans-serif;font-size:.7rem;}
+        .coin-chip.bump{animation:coinBump .6s cubic-bezier(.2,.9,.3,1);}
+        @keyframes coinBump{0%{transform:scale(1);}30%{transform:scale(1.18);box-shadow:0 0 14px rgba(232,184,75,.6);}100%{transform:scale(1);}}
         .gift-btn{background:none;border:1px solid var(--c-border);border-radius:50%;width:32px;height:32px;cursor:pointer;
             font-size:1rem;position:relative;}
         .gift-btn.ready{border-color:var(--c-gold);animation:giftWiggle 1.6s ease-in-out infinite;}
@@ -2698,8 +2700,18 @@
     document.getElementById('bnav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)goTab(b.dataset.tab);});
     document.getElementById('topChips').addEventListener('click',e=>{if(e.target.closest('.chip'))setTimeout(loadLeaderboard,0);});
 
-    function setCoins(n){if(n===undefined||n===null)return;G.coins=n;const e=document.getElementById('meCoins');if(e)e.textContent=fmtN(n);
-        const sc=document.getElementById('shopCoins');if(sc)sc.textContent=fmtN(n);}
+    function setCoins(n){if(n===undefined||n===null)return;
+        const prev=(typeof G.coins==='number')?G.coins:null;G.coins=n;
+        const e=document.getElementById('meCoins');const sc=document.getElementById('shopCoins');if(sc)sc.textContent=fmtN(n);
+        if(!e)return;
+        if(prev!==null&&n>prev){const chip=e.closest('.coin-chip');if(chip){chip.classList.remove('bump');void chip.offsetWidth;chip.classList.add('bump');}animateCount(e,prev,n,700);}
+        else e.textContent=fmtN(n);}
+    function animateCount(el,from,to,dur){
+        cancelAnimationFrame(el._caf||0);const t0=performance.now();
+        const step=now=>{const k=Math.min(1,(now-t0)/dur),ease=1-Math.pow(1-k,3);
+            el.textContent=fmtN(Math.round(from+(to-from)*ease));
+            if(k<1)el._caf=requestAnimationFrame(step);else el.textContent=fmtN(to);};
+        el._caf=requestAnimationFrame(step);}
     function setGiftReady(on){
         document.getElementById('giftBtn').classList.toggle('ready',!!on);
         document.getElementById('giftDot').classList.toggle('show',!!on);
