@@ -406,6 +406,9 @@
             border:1.5px solid var(--c-border);display:flex;align-items:center;justify-content:center;
             font-size:.8rem;overflow:hidden;flex-shrink:0;}
         .avatar img{width:100%;height:100%;object-fit:cover;}
+        /* ism bo'yicha rangli harf-avatar — o'yinchilar bir qarashda farqlanadi */
+        .av-ltr{display:flex;align-items:center;justify-content:center;width:100%;height:100%;
+            border-radius:50%;color:#fff;font-weight:700;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.35);}
         .link-btn{background:none;border:none;color:var(--c-muted);font-size:.78rem;cursor:pointer;text-decoration:underline;}
         .chips{display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.8rem;}
         .chip{padding:.38rem .75rem;border-radius:20px;border:1px solid var(--c-border);background:transparent;
@@ -1461,10 +1464,16 @@
     function now(){return Date.now()+G.clockOffset;}
     function syncClock(d){if(d&&d.serverTime)G.clockOffset=d.serverTime-Date.now();}
     function nameOf(id){const p=G.players.find(x=>x.id===id);return p?p.username:(id===G.playerId?'Siz':id);}
+    function avatarColor(seed){
+        const s=(seed||'?')+'';let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;
+        return `hsl(${h%360} 52% 44%)`;
+    }
     function avatarHtml(p){
         if(p&&p.isBot)return '🤖';
         if(p&&p.photoUrl&&/^https:\/\//.test(p.photoUrl))return `<img src="${esc(p.photoUrl)}" alt="" referrerpolicy="no-referrer">`;
-        return esc((p?.username||p?.name||'?').trim().charAt(0).toUpperCase()||'🃏');
+        const nm=(p?.username||p?.name||'').trim();
+        if(!nm)return '🃏';
+        return `<span class="av-ltr" style="background:${avatarColor(nm)}">${esc([...nm][0].toUpperCase())}</span>`;
     }
     function chipValue(id){return document.querySelector(`#${id} .chip.on`)?.dataset.v||'';}
     document.querySelectorAll('.chips').forEach(box=>box.addEventListener('click',e=>{
