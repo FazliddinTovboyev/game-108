@@ -65,6 +65,8 @@
         .btn{width:100%;padding:.75rem;border:none;border-radius:8px;
             font-family:'Unbounded',sans-serif;font-size:.75rem;font-weight:700;
             letter-spacing:.05em;text-transform:uppercase;cursor:pointer;transition:all .2s;}
+        .btn:disabled{opacity:.45;cursor:default;box-shadow:none;}
+        .btn:disabled:active{transform:none;}
         .btn-gold{background:linear-gradient(135deg,#c49a2a,#e8b84b,#c49a2a);background-size:200%;
             color:#1a0e00;box-shadow:0 4px 16px rgba(232,184,75,.3);margin-bottom:.5rem;}
         .btn-gold:active{transform:scale(.97);}
@@ -1806,10 +1808,12 @@
             own.style.display='';
             document.getElementById('btnStart').textContent='Yangi o\'yin';
             document.getElementById('btnStart').onclick=()=>send({type:'NEW_GAME'});
+            document.getElementById('btnStart').disabled=false;
             document.getElementById('btnAddBot').style.display='none';
         }else{
             document.getElementById('btnStart').textContent='Boshlash';
             document.getElementById('btnStart').onclick=()=>send({type:'START'});
+            document.getElementById('btnStart').disabled=G.players.length<2;
             document.getElementById('btnAddBot').style.display='';
         }
         tickWait();
