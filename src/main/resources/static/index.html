@@ -872,6 +872,9 @@
             background:#555;border:2px solid var(--c-surface);}
         .fr-av .on-dot.on{background:var(--c-green);}
         .fr-av .on-dot.play{background:var(--c-gold);}
+        .fr-online{font-size:.58rem;font-weight:600;color:var(--c-green);background:rgba(67,160,71,.14);
+            border-radius:10px;padding:.1rem .45rem;vertical-align:middle;margin-left:.3rem;display:none;}
+        .fr-online.show{display:inline-block;}
         .fr-info{flex:1;min-width:0;cursor:pointer;}
         .fr-name{font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
         .fr-st{font-size:.68rem;color:var(--c-muted);}
@@ -1154,7 +1157,7 @@
                 <div class="fr-list" id="frResults"></div>
             </div>
             <div class="lobby-card">
-                <div class="section-title"><h2>👥 Do'stlarim</h2><button class="link-btn" onclick="loadFriends()">Yangilash</button></div>
+                <div class="section-title"><h2>👥 Do'stlarim <span class="fr-online" id="frOnline"></span></h2><button class="link-btn" onclick="loadFriends()">Yangilash</button></div>
                 <div class="fr-list" id="frList"><div class="lp-empty">Yuklanmoqda…</div></div>
                 <div class="muted" style="margin-top:.7rem">Stol yarating, so'ng kutish xonasida do'stingizni «Chaqirish» tugmasi bilan chaqiring — unga o'yinda yoki Telegram'da xabar boradi.</div>
             </div>
@@ -2863,6 +2866,12 @@
         const el=document.getElementById('frList');
         let l=[];
         try{l=await api('/api/friends');}catch(e){el.innerHTML=`<div class="lp-empty">${esc(e.message)}</div>`;return;}
+        // onlayn do'stlar yuqorida: o'yinda → onlayn → boshqalar, so'ng ism bo'yicha
+        const rank=f=>f.playing?0:f.online?1:2;
+        l=l.slice().sort((a,b)=>rank(a)-rank(b)||(a.name||'').localeCompare(b.name||''));
+        const onCnt=l.filter(f=>f.online||f.playing).length;
+        const badge=document.getElementById('frOnline');
+        if(badge){if(onCnt>0){badge.textContent='● '+onCnt+' onlayn';badge.classList.add('show');}else badge.classList.remove('show');}
         el.innerHTML=l.length?l.map(f=>friendRow(f,
             canInviteNow()?`<button class="btn btn-gold" data-inv="${esc(f.id)}">Chaqirish</button>`
                          :`<button class="btn btn-outline" data-del="${esc(f.id)}" title="Do'stlardan olib tashlash">✕</button>`)).join('')
