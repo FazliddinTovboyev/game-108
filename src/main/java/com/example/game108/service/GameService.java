@@ -972,7 +972,14 @@ public class GameService {
         GameState s = getGame(gameId);
         if (s.findPlayer(user.playerId()) != null) {   // o'z stoliga qaytish
             String cur = tableOf.get(user.playerId());
-            if (cur != null && !cur.equals(s.getGameId())) leaveCurrent(user.playerId());
+            if (cur != null && !cur.equals(s.getGameId())) {
+                // Boshqa AKTIV o'yinda bo'lsa — pauzaga qo'yib ketilgan o'yinga qaytib bo'lmaydi
+                GameState curGame = games.get(cur);
+                if (curGame != null && (curGame.getPhase() == GameState.Phase.PLAYING
+                        || curGame.getPhase() == GameState.Phase.ROUND_END))
+                    throw new IllegalStateException("Joriy o'yiningiz tugamaguncha pauzadagi o'yinga qaytib bo'lmaydi — iltimos kuting");
+                leaveCurrent(user.playerId());
+            }
             tableOf.put(user.playerId(), s.getGameId());
             reconnect(s, user.playerId());
             return s;

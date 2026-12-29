@@ -849,6 +849,13 @@
         .learn-banner{display:flex;align-items:center;justify-content:space-between;gap:.6rem;width:100%;
             background:linear-gradient(135deg,rgba(67,160,71,.16),rgba(232,184,75,.1));border:1px solid rgba(67,160,71,.35);
             border-radius:14px;padding:.7rem .9rem;}
+        .parked-bar{display:none;align-items:center;gap:.5rem;width:100%;margin:.2rem 0 .1rem;cursor:pointer;
+            background:linear-gradient(135deg,rgba(232,184,75,.18),rgba(232,184,75,.07));border:1px solid rgba(232,184,75,.45);
+            border-radius:12px;padding:.6rem .8rem;}
+        .parked-bar.show{display:flex;}
+        .parked-bar .pk-txt{flex:1;font-size:.78rem;color:var(--c-gold);font-weight:600;}
+        .parked-bar .pk-dot{width:8px;height:8px;border-radius:50%;background:var(--c-gold);flex-shrink:0;animation:rcPulse 1.4s infinite;}
+        .parked-bar .pk-x{background:none;border:none;color:var(--c-muted);font-size:1.1rem;line-height:1;cursor:pointer;padding:0 .2rem;flex-shrink:0;}
         .learn-banner b{display:block;font-family:'Unbounded',sans-serif;font-size:.75rem;color:#81c784;}
         .learn-banner span{font-size:.75rem;color:var(--c-muted);}
         .learn-banner .btn{width:auto;margin:0;padding:.5rem .8rem;font-size:.6rem;white-space:nowrap;}
@@ -1064,6 +1071,11 @@
                 <button class="coin-chip" onclick="goTab('profile')" title="Virtual tangalar — faqat o'yin ichida, pulga almashtirilmaydi">🪙 <b id="meCoins">—</b></button>
                 <button class="gift-btn" id="giftBtn" onclick="openGift()" title="Kunlik sovg'a">🎁</button>
             </div>
+        </div>
+        <div class="parked-bar" id="parkedBar" onclick="returnParked()" role="button">
+            <span class="pk-dot"></span>
+            <span class="pk-txt">⏸ Pauzadagi o'yiningiz kutyapti — qaytish uchun bosing</span>
+            <button class="pk-x" onclick="event.stopPropagation();dismissParked()" title="Yashirish">×</button>
         </div>
 
         <div class="tab-pane on" data-pane="play">
@@ -1490,7 +1502,7 @@
 
     const G={
         ws:null,token:localStorage.getItem(TOKEN_KEY),me:null,config:null,
-        gameId:'',playerId:'',table:null,phase:null,
+        gameId:'',playerId:'',table:null,phase:null,parkedGame:null,
         myHand:[],topCardSuit:null,topCardRank:null,topCardDisp:null,
         currentPlayerId:null,
         penaltyActive:false,penaltyCount:0,penaltyType:'NONE',
@@ -1645,7 +1657,11 @@
     });
     function send(obj){if(G.ws&&G.ws.readyState===1)G.ws.send(JSON.stringify(obj));else toast('Aloqa yo\'q, qayta ulanmoqda…','penalty');}
 
+    // Boshqa o'yinning jonli xabarlari (masalan pauzaga qo'yib ketilgan o'yin davom etsa)
+    // joriy o'yinни buzmasligi uchun — gameId mos kelmasa e'tiborsiz qoldiramiz
+    const GAME_EVENTS=new Set(['ROUND_STARTED','SYNC','CARD_PLAYED','CARD_DRAWN','CARD_DRAWN_YOU','PENALTY_TAKEN','PLAYER_LEFT','PLAYER_BACK','ROUND_END','GAME_END','READY_UPDATE','RESET_107','AUTO_MOVE','TURN_PASSED','DECK_RESHUFFLED','DECK_EMPTY','VOTE_STARTED','VOTE_UPDATE','VOTE_CANCELLED','PAUSED','RESUMED','REACTION','HINT','PLAYER_KICKED']);
     function onMsg(msg){
+        if(GAME_EVENTS.has(msg.type)&&msg.gameId&&msg.gameId!==G.gameId)return;
         const d=msg.data||{};
         switch(msg.type){
             case 'AUTH_OK':        onAuthOk(d);break;
@@ -1685,7 +1701,7 @@
             case 'FRIEND_ADDED':   toast(`👥 ${d.name} sizni do'stlar ro'yxatiga qo'shdi`,'info');break;
             case 'REPLACED':       G.replaced=true;toast(d.message,'penalty');wsStatus('err','Boshqa oynada');break;
             case 'KICKED':
-                G.gameId='';G.table=null;G.phase=null;
+                G.gameId='';G.table=null;G.phase=null;G.parkedGame=null;
                 toast('⛔ '+(d.reason||'O\'yindan chiqarildingiz'),'penalty');
                 haptic('error');showMenu();break;
             case 'PLAYER_KICKED':
@@ -1726,6 +1742,7 @@
     function showMenu(){
         showScreen('s-menu');
         goTab(G.tab||'play',true);
+        renderParked();
         refreshMe();
         document.getElementById('roundOverlay').classList.remove('show');
         loadTables();
@@ -1781,6 +1798,7 @@
     function onTableJoined(d){
         syncClock(d);
         G.table=d;G.gameId=d.gameId;G.phase=d.phase;G.practice=!!d.practice;
+        if(G.parkedGame&&d.gameId===G.parkedGame){G.parkedGame=null;renderParked();}
         if(d.players)G.players=d.players;
         document.getElementById('hRoom').textContent=d.gameId;
         if(d.phase==='WAITING'||d.phase==='GAME_END'){showScreen('s-wait');renderWait();loadWaitFriends();}
@@ -2283,6 +2301,27 @@
     // ══ PAUZA / OVOZ BERISH ══
     function reqPause(){ if(G.phase==='PLAYING'&&!G.paused&&!G.vote&&!meElim()) send({type:'PAUSE_REQUEST'}); }
     function reqResume(){ if(G.paused&&!G.vote) send({type:'RESUME_REQUEST'}); }
+    // Pauzadagi o'yindan chiqmasdan boshqa o'yin o'ynash — o'rin saqlanadi (server o'yin ketayotganda joyni botga beradi, odam qaytsa tiklanadi)
+    function parkGame(){
+        if(!G.gameId)return;
+        G.parkedGame=G.gameId;
+        document.getElementById('pauseOverlay').classList.remove('show');
+        G.gameId='';G.table=null;G.phase=null;G.vote=null;G.paused=false;
+        showMenu();
+        toast('⏸ O\'yin saqlab qolindi — xohlagan o\'yiningizni o\'ynang, keyin qaytasiz','info');
+    }
+    function returnParked(){
+        if(!G.parkedGame)return;
+        if(G.gameId&&G.table&&(G.table.phase==='PLAYING'||G.table.phase==='ROUND_END')){
+            toast('Joriy o\'yiningiz tugamaguncha qayta olmaysiz — iltimos kuting','penalty');return;
+        }
+        send({type:'JOIN_TABLE',gameId:G.parkedGame});
+    }
+    function dismissParked(){ G.parkedGame=null; renderParked(); }
+    function renderParked(){
+        const el=document.getElementById('parkedBar'); if(!el)return;
+        el.classList.toggle('show', !!G.parkedGame);
+    }
     function voteYes(){ send({type:'VOTE_YES'}); }
     function voteNo(){ send({type:'VOTE_NO'}); }
     // maxsus karta o'ynalganda stol o'rtasida qisqa yozuv (nima bo'lgani darhol tushunarli)
@@ -2390,7 +2429,8 @@
             em.textContent='⏸';ti.textContent='O\'yin pauzada';
             su.textContent='Davom ettirish uchun barcha o\'yinchi rozi bo\'lishi kerak.';
             pr.textContent='';
-            bt.innerHTML=`<button class="btn btn-gold" onclick="reqResume()">▶ Davom ettirish</button>`;
+            bt.innerHTML=`<button class="btn btn-gold" onclick="reqResume()">▶ Davom ettirish</button>`
+                +`<button class="btn btn-outline" style="margin-top:.5rem" onclick="parkGame()">⚡ Boshqa o'yin o'ynash</button>`;
             ov.classList.add('show');
         } else { ov.classList.remove('show'); }
     }
