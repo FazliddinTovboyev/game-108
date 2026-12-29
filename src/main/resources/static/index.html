@@ -85,6 +85,12 @@
         .tbl-empty .te-tt{font-family:'Unbounded',sans-serif;font-size:.88rem;color:var(--c-text);}
         .tbl-empty .te-sub{font-size:.75rem;color:var(--c-muted);max-width:260px;line-height:1.4;}
         .tbl-empty .btn{margin-top:.5rem;}
+        /* kutish xonasi — aylanuvchi qoida maslahati */
+        .wait-tip{margin-top:.7rem;padding:.55rem .7rem;border-radius:10px;text-align:center;
+            font-size:.76rem;line-height:1.45;color:var(--c-text);
+            background:rgba(232,184,75,.07);border:1px solid rgba(232,184,75,.18);
+            transition:opacity .35s ease;}
+        .wait-tip.fade{opacity:0;}
 
         /* ══ GAME ══ */
         #s-game{flex-direction:column;
@@ -1323,6 +1329,7 @@
                 </div>
             </div>
             <div class="muted" id="wHint" style="text-align:center;margin-top:.6rem"></div>
+            <div class="wait-tip" id="waitTip" style="display:none"></div>
             <button class="btn btn-outline" style="margin-top:.8rem" onclick="doLeave()">Stoldan chiqish</button>
         </div>
     </div>
@@ -1867,6 +1874,7 @@
             document.getElementById('btnStart').disabled=G.players.length<2;
             document.getElementById('btnAddBot').style.display='';
         }
+        if(t.phase==='WAITING')startWaitTips();else stopWaitTips();
         tickWait();
     }
     document.getElementById('lpList').addEventListener('click',e=>{
@@ -1880,6 +1888,37 @@
                 el.textContent=s>0?`${s} soniyada o'yin boshlanadi`:'Boshlanmoqda…';
             }else el.textContent='Yana o\'yinchi kutilmoqda — birov qo\'shilishi bilan boshlanadi';
         }else el.textContent='';
+    }
+    // kutish xonasi — aylanuvchi qoida maslahatlari (kutish zerikarli bo'lmasin, qoida o'rganiladi)
+    const WAIT_TIPS=[
+        '💡 <b>6</b> — keyingi o\'yinchi +1 karta oladi (6 bilan javob qaytarsa bo\'ladi)',
+        '💡 <b>7</b> — keyingi o\'yinchi +2 karta oladi',
+        '💡 <b>K♠</b> (qora qirol) — eng kuchli jarima: +4 karta',
+        '💡 <b>Tuz (A)</b> — keyingi o\'yinchi navbatini o\'tkazib yuboradi',
+        '💡 <b>8</b> — tashlab, darhol yana yurasiz',
+        '💡 <b>Dama</b> — istagan mastni o\'zingiz tanlaysiz',
+        '💡 Jarima kelganda <b>6/7</b> bilan javob bersangiz, u keyingiga o\'tadi va ortadi',
+        '🃏 Qo\'lingizda <b>bitta karta</b> qolsa — raqiblar buni ko\'radi',
+        '🏆 Onlayn g\'alaba <b>reyting</b> va <b>tanga</b> keltiradi',
+        '🎯 Maqsad — kartalardan birinchi bo\'lib qutulish',
+    ];
+    let _waitTipTimer=null,_waitTipIx=0;
+    function showWaitTip(){
+        const el=document.getElementById('waitTip');if(!el)return;
+        el.classList.add('fade');
+        setTimeout(()=>{el.innerHTML=WAIT_TIPS[_waitTipIx%WAIT_TIPS.length];el.classList.remove('fade');_waitTipIx++;},350);
+    }
+    function startWaitTips(){
+        const el=document.getElementById('waitTip');if(!el)return;
+        el.style.display='';
+        if(_waitTipTimer)return;
+        _waitTipIx=Math.floor(Math.random()*WAIT_TIPS.length);
+        el.innerHTML=WAIT_TIPS[_waitTipIx%WAIT_TIPS.length];_waitTipIx++;
+        _waitTipTimer=setInterval(showWaitTip,4500);
+    }
+    function stopWaitTips(){
+        if(_waitTipTimer){clearInterval(_waitTipTimer);_waitTipTimer=null;}
+        const el=document.getElementById('waitTip');if(el)el.style.display='none';
     }
     function inviteLink(){
         const t=G.table;if(!t)return location.origin;
@@ -2823,6 +2862,7 @@
     function showScreen(id){
         document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('hidden',s.id!==id));
         G.screen=id;tgSync();
+        if(id!=='s-wait')stopWaitTips();
     }
 
     // ══════════════════════════════════════════
