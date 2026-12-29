@@ -2565,7 +2565,7 @@
     // Kartani o'ynash: bosib ham (tap), yuqoriga surib ham (drag) bo'ladi
     (function(){
         const hand=document.getElementById('myHand');
-        const TAP=6, PLAY_UP=52;   // px: shuncha surilsa drag; shuncha yuqoriga chiqsa o'ynaladi
+        const TAP=6, TAP_PLAY=24, PLAY_UP=52;   // px: TAP — shuncha surilsa drag ko'rinishi; TAP_PLAY — shu doirada qo'yib yuborilsa "bosildi" deb o'ynaladi (telefonda bosganda barmoq biroz siljiydi); PLAY_UP — shuncha yuqoriga surilsa o'ynaladi
         let drag=null;
         function clear(el){el.classList.remove('dragging','drop-ready');el.style.removeProperty('--dx');el.style.removeProperty('--dy');}
         hand.addEventListener('pointerdown',e=>{
@@ -2588,7 +2588,7 @@
         function end(e){
             if(!drag)return;const d=drag;drag=null;clear(d.el);
             if(!d.can)return;
-            if(d.move<TAP||d.dy<-PLAY_UP)doPlay(d.el.dataset.suit,d.el.dataset.rank); // tap yoki yuqoriga surish
+            if(d.move<TAP_PLAY||d.dy<-PLAY_UP)doPlay(d.el.dataset.suit,d.el.dataset.rank); // bosish (ozgina siljish ham) yoki yuqoriga surish
         }
         hand.addEventListener('pointerup',end);
         hand.addEventListener('pointercancel',()=>{if(drag){clear(drag.el);drag=null;}});
