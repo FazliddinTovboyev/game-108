@@ -80,6 +80,11 @@
             border-radius:6px;padding:.38rem .7rem;font-size:.88rem;}
         .lp-dot{width:7px;height:7px;border-radius:50%;background:var(--c-green);flex-shrink:0;}
         .lp-empty{font-size:.78rem;color:var(--c-muted);font-style:italic;}
+        .tbl-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.45rem;padding:1.5rem 1rem .6rem;}
+        .tbl-empty .te-ic{font-size:2.1rem;opacity:.85;}
+        .tbl-empty .te-tt{font-family:'Unbounded',sans-serif;font-size:.88rem;color:var(--c-text);}
+        .tbl-empty .te-sub{font-size:.75rem;color:var(--c-muted);max-width:260px;line-height:1.4;}
+        .tbl-empty .btn{margin-top:.5rem;}
 
         /* ══ GAME ══ */
         #s-game{flex-direction:column;
@@ -1113,7 +1118,7 @@
                 <button class="chip" data-v="6">6 kishi</button>
             </div>
             <button class="btn btn-gold" onclick="doQuick()">O'ynash</button>
-            <div class="muted">Bo'sh joylar 15 soniyada to'lmasa, ularni botlar egallaydi.</div>
+            <div class="muted">Haqiqiy o'yinchilar bilan juftlashtiramiz — ular qo'shilishini biroz kutishingiz mumkin.</div>
         </div>
 
         <div class="lobby-card">
@@ -1780,7 +1785,10 @@
             <span class="t-meta">${esc(t.owner)} · ${t.players}/${t.maxPlayers} · ${esc(SPEED_LBL[t.speed]||t.speed)}</span>
             <span class="t-seats">${Array.from({length:t.maxPlayers},(_,i)=>`<i class="${i<t.players?'on':''}"></i>`).join('')}</span></div>
             <button class="btn btn-gold" data-code="${esc(t.gameId)}">Kirish</button></div>`).join('')
-            :'<div class="lp-empty">Hozircha ochiq stol yo\'q — o\'zingiz yarating yoki «Tez o\'yin»ni bosing</div>';
+            :`<div class="tbl-empty"><div class="te-ic">🎴</div>
+                <div class="te-tt">Hozircha ochiq stol yo'q</div>
+                <div class="te-sub">Darhol boshlang — stolга boshqa o'yinchilar qo'shilishini kutasiz</div>
+                <button class="btn btn-gold" onclick="doQuick()">⚡ Tez o'yin boshlash</button></div>`;
     }
     document.getElementById('tableList').addEventListener('click',e=>{
         const b=e.target.closest('[data-code]');if(b){G.lastJoinCode=b.dataset.code;send({type:'JOIN_TABLE',gameId:b.dataset.code});}
@@ -1843,7 +1851,7 @@
         document.getElementById('btnAddBot').disabled=G.players.length>=t.maxPlayers;
         let hint='';
         if(t.phase==='GAME_END')hint=isOwner||t.quick?'O\'yin tugadi. Yangi o\'yinni boshlash mumkin.':'O\'yin tugadi. Stol egasi yangi o\'yinni boshlashini kuting.';
-        else if(t.quick)hint='Stol to\'lishi bilan o\'yin boshlanadi';
+        else if(t.quick)hint=G.players.length>=2?'Yana o\'yinchi qo\'shilishi mumkin':'Haqiqiy o\'yinchilar bilan juftlashtirilmoqda';
         else if(!isOwner)hint='Stol egasi o\'yinni boshlashini kuting';
         else if(G.players.length<2)hint='Do\'stingizga havolani yuboring yoki bot qo\'shing';
         document.getElementById('wHint').textContent=hint;
@@ -1866,9 +1874,11 @@
     });
     function tickWait(){
         const t=G.table,el=document.getElementById('wCountdown');
-        if(t&&t.quick&&t.phase==='WAITING'&&t.quickStartAt>0){
-            const s=Math.max(0,Math.ceil((t.quickStartAt-now())/1000));
-            el.textContent=s>0?`${s} soniyada bo'sh joylarga botlar qo'shilib o'yin boshlanadi`:'Boshlanmoqda…';
+        if(t&&t.quick&&t.phase==='WAITING'){
+            if(G.players.length>=2&&t.quickStartAt>0){
+                const s=Math.max(0,Math.ceil((t.quickStartAt-now())/1000));
+                el.textContent=s>0?`${s} soniyada o'yin boshlanadi`:'Boshlanmoqda…';
+            }else el.textContent='Yana o\'yinchi kutilmoqda — birov qo\'shilishi bilan boshlanadi';
         }else el.textContent='';
     }
     function inviteLink(){

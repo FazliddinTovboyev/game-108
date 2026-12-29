@@ -1115,7 +1115,8 @@ public class GameService {
         broadcastLobby(s);
     }
 
-    /** Tez o'yin: vaqt tugadi — bo'sh joylar bot bilan to'ldirilib o'yin boshlanadi */
+    /** Tez o'yin: vaqt tugadi — bot QO'SHMAYMIZ. Yetarli haqiqiy o'yinchi bo'lsa boshlaymiz,
+     *  bo'lmasa kimdir qo'shilguncha kutamiz. */
     private synchronized void quickFill(String gameId, long createdAt) {
         GameState s = games.get(gameId);
         if (s == null || s.getCreatedAt() != createdAt || !s.isQuick()
@@ -1125,8 +1126,13 @@ public class GameService {
             scheduler.schedule(() -> quickFill(gameId, createdAt), s.getQuickStartAt() - System.currentTimeMillis());
             return;
         }
-        while (!s.isFull()) addBotTo(s);
-        startRound(s);
+        if (s.connectedHumanCount() >= 2) {
+            startRound(s);                 // yetarli o'yinchi — botsiz boshlaymiz (bo'sh joylar qoladi)
+        } else {
+            s.setQuickStartAt(System.currentTimeMillis() + quickFillMs);   // yolg'iz — kutaveramiz
+            scheduler.schedule(() -> quickFill(gameId, createdAt), quickFillMs);
+            broadcastLobby(s);
+        }
     }
 
     private void addBotTo(GameState s) {
