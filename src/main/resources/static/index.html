@@ -894,6 +894,7 @@
         .pf-stat{background:rgba(255,255,255,.03);border:1px solid var(--c-border);border-radius:10px;padding:.5rem .3rem;}
         .pf-stat b{display:block;font-family:'Unbounded',sans-serif;font-size:.95rem;color:var(--c-gold);}
         .pf-stat span{font-size:.62rem;color:var(--c-muted);}
+        .pf-stat .ps-ic{display:block;font-size:.92rem;line-height:1;margin-bottom:.15rem;opacity:.8;}
         .gift-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:.3rem;margin:.3rem 0 .8rem;}
         .gift-day{border:1px solid var(--c-border);border-radius:9px;padding:.35rem .1rem;text-align:center;font-size:.58rem;
             color:var(--c-muted);background:rgba(255,255,255,.02);position:relative;}
@@ -2791,10 +2792,10 @@
         loadShop();renderSettings();
     }
     function statTiles(st,coins){
-        const t=[[fmtN(st.rating??1000),'Reyting'],[st.games,"O'yinlar"],[st.wins,"G'alabalar"],[st.winRate+'%',"G'alaba ulushi"],
-                 [st.roundsWon,'Yutgan raundlar'],[st.bestStreak,'Eng uzun seriya'],[st.friends,"Do'stlar"]];
-        if(coins!==undefined)t[6]=[fmtN(coins),'Tangalar'];
-        return t.map(([v,l])=>`<div class="pf-stat"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+        const t=[[fmtN(st.rating??1000),'Reyting','📊'],[st.games,"O'yinlar",'🎮'],[st.wins,"G'alabalar",'🏆'],[st.winRate+'%',"G'alaba ulushi",'🎯'],
+                 [st.roundsWon,'Yutgan raundlar','♠️'],[st.bestStreak,'Eng uzun seriya','🔥'],[st.friends,"Do'stlar",'👥']];
+        if(coins!==undefined)t[6]=[fmtN(coins),'Tangalar','🪙'];
+        return t.map(([v,l,ic])=>`<div class="pf-stat"><span class="ps-ic">${ic}</span><b>${esc(v)}</b><span>${l}</span></div>`).join('');
     }
     function renderProfile(p){
         document.getElementById('pfAv').innerHTML=avatarHtml({username:p.name,photoUrl:p.photoUrl});
