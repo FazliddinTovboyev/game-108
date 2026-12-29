@@ -259,6 +259,15 @@ public class GameService {
         }
         // Boshqa kartalar (A, Q, oddiy) uchun alohida effekt yo'q raund oxirida
 
+        // Qolgan o'yinchilar g'olibning OXIRGI kartasini ko'rishi uchun — avval
+        // yurilgan kartani stolda ko'rsatamiz, so'ng raund oxiri xabari keladi
+        broadcastGameState(state, "CARD_PLAYED", Map.of(
+                "playerId", player.getId(),
+                "card",     card.toDisplay(),
+                "cardSuit", card.getSuit().name(),
+                "cardRank", card.getRank().name()
+        ));
+
         handleRoundEnd(state, player);
     }
 
