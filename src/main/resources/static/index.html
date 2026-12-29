@@ -1163,6 +1163,11 @@
 
         <div class="tab-pane" data-pane="friends">
             <div class="lobby-card">
+                <h2>📣 Do'stlaringizni chaqiring</h2>
+                <div class="muted" style="margin:.2rem 0 .7rem">O'yinni hali bilmaydigan do'stlaringizga havola yuboring — birga o'ynash qiziqroq! 🃏</div>
+                <button class="btn btn-gold" onclick="shareApp()">🔗 Havola yuborish</button>
+            </div>
+            <div class="lobby-card">
                 <h2>🔍 Do'st qidirish</h2>
                 <div class="field"><input id="frSearch" type="text" maxlength="40" autocomplete="off" placeholder="Ism yoki @username"></div>
                 <div class="fr-list" id="frResults"></div>
@@ -1887,6 +1892,24 @@
     function doLeave(){
         if(G.phase==='PLAYING'&&!G.practice&&!confirm(tr('Stoldan chiqasizmi? O\'yin davom etadi, siz o\'rningizga kompyuter o\'ynaydi.')))return;
         send({type:'LEAVE_TABLE'});
+    }
+    // o'yinni hali bilmaydigan (ilovada yo'q) do'stlarni chaqirish — umumiy havola, stolga bog'liq emas
+    function appLink(){const bot=G.config&&G.config.botUsername;return bot?`https://t.me/${bot}`:location.origin;}
+    async function shareApp(){
+        const link=appLink();
+        const text=tr('Men «108» o\'ynayapman — o\'zbekcha karta o\'yini 🃏 Sen ham qo\'shil:');
+        const app=tgApp();
+        if(app&&app.initData){
+            const url='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(text);
+            if(app.openTelegramLink){app.openTelegramLink(url);return;}
+            window.open(url,'_blank','noopener');return;
+        }
+        if(navigator.share){
+            try{await navigator.share({title:tr('108 karta o\'yini'),text,url:link});return;}
+            catch(e){if(e&&e.name==='AbortError')return;}
+        }
+        try{await navigator.clipboard.writeText(text+' '+link);toast('Havola nusxalandi ✓','win');if(typeof haptic==='function')haptic('light');}
+        catch(e){prompt(tr('Havolani nusxalang:'),link);}
     }
 
     // ══ O'YIN ══
