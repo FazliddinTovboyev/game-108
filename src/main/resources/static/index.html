@@ -911,7 +911,12 @@
         @keyframes giftClaimPulse{0%,100%{box-shadow:0 0 0 0 rgba(232,184,75,0);}50%{box-shadow:0 0 16px 2px rgba(232,184,75,.4);}}
         .ach-grid{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;}
         .ach{border:1px solid var(--c-border);border-radius:12px;padding:.55rem;background:rgba(255,255,255,.02);
-            display:flex;flex-direction:column;gap:.2rem;}
+            display:flex;flex-direction:column;gap:.2rem;position:relative;}
+        /* keyingi ochiladigan yutuq — e'tiborni tortadi */
+        .ach.near{border-color:rgba(232,184,75,.6);box-shadow:0 0 0 1px rgba(232,184,75,.3),0 0 14px rgba(232,184,75,.15);}
+        .ach.near .ae{filter:grayscale(.4) opacity(.8);}
+        .ach .ach-next{position:absolute;top:-8px;right:8px;font-size:.52rem;font-weight:700;color:#1a0e00;
+            background:var(--c-gold);border-radius:8px;padding:.08rem .4rem;letter-spacing:.03em;text-transform:uppercase;}
         .ach .ae{font-size:1.4rem;filter:grayscale(1) opacity(.45);}
         .ach.on{border-color:rgba(232,184,75,.45);background:rgba(232,184,75,.06);}
         .ach.on .ae{filter:none;}
@@ -2799,7 +2804,9 @@
         document.getElementById('pfStats').innerHTML=statTiles(p.stats,p.coins);
         document.getElementById('achCount').textContent=`${p.achievementsUnlocked}/${p.achievementsTotal}`;
         const ach=p.achievements.slice().sort((a,b)=>(b.unlocked-a.unlocked)||(b.progress/b.target-a.progress/a.target));
-        document.getElementById('achGrid').innerHTML=ach.map(a=>`<div class="ach ${a.unlocked?'on':''}" title="${esc(a.desc)}">
+        const nearIdx=ach.findIndex(a=>!a.unlocked&&a.progress>0);
+        document.getElementById('achGrid').innerHTML=ach.map((a,i)=>`<div class="ach ${a.unlocked?'on':''}${i===nearIdx?' near':''}" title="${esc(a.desc)}">
+            ${i===nearIdx?'<span class="ach-next">Keyingi</span>':''}
             <span class="ae">${esc(a.emoji)}</span><span class="at">${esc(a.title)}</span><span class="ad">${esc(a.desc)}</span>
             ${a.unlocked?'':`<div class="ap"><div style="width:${Math.round(a.progress/a.target*100)}%"></div></div>`}
             <span class="ar">${a.unlocked?'✓ Ochilgan':`${a.progress}/${a.target} · +${fmtN(a.reward)} 🪙`}</span></div>`).join('');
