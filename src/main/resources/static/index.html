@@ -439,6 +439,9 @@
         .section-title h2{margin:0;}
         .code-big{font-family:'Unbounded',sans-serif;font-size:1.8rem;font-weight:900;letter-spacing:.15em;
             color:var(--c-gold);text-align:center;}
+        .code-row{display:flex;align-items:center;justify-content:center;gap:.5rem;cursor:pointer;transition:transform .15s;}
+        .code-row:active{transform:scale(.97);}
+        .code-row .code-copy{font-size:1rem;opacity:.55;}
         .wait-meta{text-align:center;color:var(--c-muted);font-size:.8rem;margin:.2rem 0 1rem;}
         .lp-item .tag{margin-left:auto;font-size:.68rem;color:var(--c-muted);}
         .lp-item.off{opacity:.45;}
@@ -1266,7 +1269,7 @@
     <div class="col">
         <div class="lobby-card" style="margin-top:1rem">
             <div class="muted" style="text-align:center">Stol kodi</div>
-            <div class="code-big" id="wCode">—</div>
+            <div class="code-row" onclick="copyCode()" title="Nusxalash uchun bosing"><div class="code-big" id="wCode">—</div><span class="code-copy">📋</span></div>
             <div class="wait-meta" id="wMeta"></div>
             <button class="btn btn-gold" style="margin-top:.2rem" onclick="shareInvite()">👥 Do'stlarni taklif qilish</button>
             <div class="btn-row" style="margin-top:.5rem">
@@ -1844,6 +1847,12 @@
         const link=inviteLink();
         try{await navigator.clipboard.writeText(link);toast('Havola nusxalandi ✓','win');}
         catch(e){prompt(tr('Havolani nusxalang:'),link);}
+    }
+    async function copyCode(){
+        const code=(G.table&&G.table.gameId)||document.getElementById('wCode').textContent;
+        if(!code||code==='—')return;
+        try{await navigator.clipboard.writeText(code);toast('Kod nusxalandi ✓','win');if(typeof haptic==='function')haptic('light');}
+        catch(e){prompt(tr('Stol kodi:'),code);}
     }
     // telefonda tizimning "Ulashish" oynasi (Telegram, WhatsApp, SMS ...), bo'lmasa — havolani nusxalash
     async function shareInvite(){
