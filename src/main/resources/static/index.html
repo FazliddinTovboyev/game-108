@@ -450,6 +450,15 @@
         .lp-item.seat{background:rgba(255,255,255,.012);border:1px dashed rgba(255,255,255,.1);}
         .lp-item.seat .avatar{background:none;border:1.5px dashed rgba(255,255,255,.22);color:var(--c-muted);}
         .lp-item.seat span{color:var(--c-muted);font-style:italic;font-size:.82rem;}
+        /* tez o'yin — bo'sh o'rinlar "o'yinchi qidirilmoqda" (aylanuvchi halqa + puls) */
+        .lp-item.seat.searching{animation:seatPulse 1.8s ease-in-out infinite;}
+        @keyframes seatPulse{0%,100%{border-color:rgba(232,184,75,.18);}50%{border-color:rgba(232,184,75,.5);}}
+        .lp-item.seat.searching .avatar{position:relative;border-color:rgba(232,184,75,.4);color:var(--c-gold);}
+        .lp-item.seat.searching .seek-ring{position:absolute;inset:-3px;border-radius:50%;border:1.5px solid rgba(232,184,75,.55);border-top-color:transparent;animation:seekSpin .9s linear infinite;}
+        @keyframes seekSpin{to{transform:rotate(360deg);}}
+        .lp-item.seat.searching span{color:var(--c-gold);font-style:normal;}
+        .seek-dots::after{content:'…';animation:seekDots 1.4s steps(1,end) infinite;}
+        @keyframes seekDots{0%{content:'';}25%{content:'.';}50%{content:'..';}75%{content:'…';}}
         .countdown{text-align:center;color:var(--c-gold);font-size:.85rem;margin:.8rem 0;}
         .btn-row{display:flex;gap:.5rem;margin-top:.8rem;}
         .btn-row .btn{margin:0;}
@@ -1826,7 +1835,9 @@
             ${isOwner&&p.isBot&&t.phase==='WAITING'?`<button class="x" title="Olib tashlash" data-bot="${esc(p.id)}">×</button>`:''}
             </div>`).join('')
             +(t.phase==='WAITING'?Array.from({length:Math.max(0,t.maxPlayers-G.players.length)},()=>
-                `<div class="lp-item seat"><div class="avatar">+</div><span>${tr('Kutilmoqda…')}</span></div>`).join(''):'');
+                t.quick
+                    ?`<div class="lp-item seat searching"><div class="avatar"><span class="seek-ring"></span>+</div><span>${tr('O\'yinchi qidirilmoqda')}<span class="seek-dots"></span></span></div>`
+                    :`<div class="lp-item seat"><div class="avatar">+</div><span>${tr('Kutilmoqda…')}</span></div>`).join(''):'');
         const own=document.getElementById('wOwner');
         own.style.display=isOwner&&!t.quick&&t.phase==='WAITING'?'':'none';
         document.getElementById('btnAddBot').disabled=G.players.length>=t.maxPlayers;
